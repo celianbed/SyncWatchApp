@@ -1,10 +1,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Requis pour les appels réseau (absent par défaut du manifest release → app sans réseau) -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- allowBackup="false" : la sauvegarde Google restaurait sur un autre appareil
+         le jeton chiffré de flutter_secure_storage, indéchiffrable là-bas (la clé
+         Keystore ne voyage pas) — au mieux un plantage, au pire un secret qui
+         quitte le téléphone. -->
     <application
         android:label="SyncWatch"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"
