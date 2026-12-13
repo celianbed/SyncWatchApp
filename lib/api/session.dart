@@ -1,5 +1,5 @@
 // Session utilisateur : jeton JWT (trousseau iOS) + profil courant.
-import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -22,11 +22,35 @@ const _googleServerClientId =
 const googleClientIdIos =
     '947966302351-17qn8r0rc941kpl4dtl77ue5jkjhkt7q.apps.googleusercontent.com';
 
-final _googleSignIn = GoogleSignIn(
-  // le clientId ne vaut que pour iOS ; sur Android c'est le fichier de config qui parle
-  clientId: Platform.isIOS && googleClientIdIos.isNotEmpty ? googleClientIdIos : null,
-  serverClientId: _googleServerClientId.isEmpty ? null : _googleServerClientId,
-);
+/// google_sign_in 7 : un singleton à initialiser exactement une fois, avant
+/// tout autre appel. La promesse est mémorisée au niveau du processus — et non
+/// de la Session, que les tests recréent — pour ne jamais initialiser deux fois.
+Future<void>? _initialisationGoogle;
+
+Future<GoogleSignIn> _google() async {
+  final initialisation = _initialisationGoogle ??= GoogleSignIn.instance
+      .initialize(
+        // le clientId ne vaut que pour iOS ; sur Android c'est google-services.json
+        clientId: defaultTargetPlatform == TargetPlatform.iOS &&
+                googleClientIdIos.isNotEmpty
+            ? googleClientIdIos
+            : null,
+        // audience du id_token : doit valoir GOOGLE_CLIENT_ID côté API
+        serverClientId:
+            _googleServerClientId.isEmpty ? null : _googleServerClientId,
+      )
+      .catchError((Object e) {
+    _initialisationGoogle = null; // échec : on réessaiera au prochain appui
+    throw e;
+  });
+  await initialisation;
+  return GoogleSignIn.instance;
+}
+
+/// Oublie l'initialisation Google — uniquement pour les tests, qui remplacent
+/// la plateforme native par une doublure entre deux cas.
+@visibleForTesting
+void reinitialiserGooglePourTests() => _initialisationGoogle = null;
 
 /// La connexion Google est-elle utilisable sur cette plateforme ?
 /// `defaultTargetPlatform` plutôt que `Platform` : les tests peuvent le forcer.
@@ -85,9 +109,21 @@ class Session extends ChangeNotifier {
   /// Connexion via Google : ouvre le sélecteur de compte, récupère l'id_token,
   /// et le fait valider par l'API (qui crée/lie le compte).
   Future<void> connexionGoogle() async {
-    final compte = await _googleSignIn.signIn();
-    if (compte == null) return; // annulé par l'utilisateur
-    final idToken = (await compte.authentication).idToken;
+    final GoogleSignInAccount compte;
+    try {
+      compte = await (await _google()).authenticate();
+    } on GoogleSignInException catch (e) {
+      // v7 : l'annulation est une exception, plus un `null`. Attention, sur
+      // Android une erreur de configuration (SHA, client « Web » manquant)
+      // remonte AUSSI en `canceled` — d'où la trace, sinon rien ne la distingue.
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        debugPrint('Google : connexion annulée (${e.description})');
+        return;
+      }
+      debugPrint('Google : échec ${e.code.name} — ${e.description}');
+      throw ExceptionApi(0, 'Connexion Google impossible. Réessaie.');
+    }
+    final idToken = compte.authentication.idToken;
     if (idToken == null) throw ExceptionApi(0, 'Jeton Google indisponible.');
     final donnees = await api.post('/auth/google',
         corps: {'id_token': idToken}) as Map<String, dynamic>;
@@ -161,7 +197,14 @@ class Session extends ChangeNotifier {
     api.jeton = null;
     utilisateur = null;
     await _stockage.delete(key: _cleJeton);
-    _googleSignIn.signOut(); // pour re-choisir le compte au prochain login Google
+    // pour re-choisir le compte au prochain login Google. Seulement si Google a
+    // servi : appeler signOut avant initialize est interdit en v7.
+    final google = _initialisationGoogle;
+    if (google != null) {
+      unawaited(google
+          .then((_) => GoogleSignIn.instance.signOut())
+          .catchError((Object e) => debugPrint('Google : signOut ($e)')));
+    }
     notifyListeners();
   }
 

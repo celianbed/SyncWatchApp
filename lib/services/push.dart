@@ -50,6 +50,13 @@ abstract final class Push {
       if (!_ecouteurs) {
         _ecouteurs = true;
         FirebaseMessaging.onBackgroundMessage(_surMessageArrierePlan);
+        // getToken/onTokenRefresh sont dépréciés (firebase_messaging 17) au
+        // profit de register()/onRegistered, qui donnent un identifiant
+        // d'installation (FID) et non plus un jeton FCM — l'API devrait alors
+        // envoyer avec `fids=` au lieu de `tokens=`. C'est un changement de
+        // protocole app ↔ API à mener d'un bloc (les anciennes versions de
+        // l'app enverront encore des jetons) : pas dans une montée de version.
+        // ignore: deprecated_member_use
         messaging.onTokenRefresh.listen(_enregistrer);
         // tap sur la notif → ouvre la fiche (app en fond, puis app à froid)
         FirebaseMessaging.onMessageOpenedApp.listen(_ouvrir);
@@ -97,6 +104,7 @@ abstract final class Push {
         return null;
       }
     }
+    // ignore: deprecated_member_use — voir onTokenRefresh dans initialiser()
     return messaging.getToken();
   }
 

@@ -41,5 +41,14 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    # Xcode 27 refuse toute cible de déploiement sous iOS 15 (« Target
+    # Integrity ») ; plusieurs pods déclarent encore 9.0 à 13.0. On les aligne
+    # sur la cible de l'app — jamais au-dessus de ce qu'ils déclarent déjà.
+    target.build_configurations.each do |config|
+      cible = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+      if cible.nil? || Gem::Version.new(cible) < Gem::Version.new('15.0')
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
+    end
   end
 end
