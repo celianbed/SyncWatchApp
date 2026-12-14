@@ -7,6 +7,7 @@
 // Le bouton ne s'affiche pas tant que la clé n'est pas connue : proposer une
 // bande-annonce puis annoncer qu'il n'y en a pas serait pire que se taire.
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../api/client_api.dart';
@@ -119,6 +120,18 @@ class _FeuilleLecteurState extends State<_FeuilleLecteur> {
     super.dispose();
   }
 
+  /// Secours : certaines vidéos refusent de jouer intégrées (choix de l'ayant
+  /// droit, contrôle anti-robot de YouTube…), parfois sans renvoyer d'erreur.
+  /// L'app YouTube, elle, les lit toujours.
+  Future<void> _ouvrirYoutube() async {
+    final uri = Uri.parse('https://www.youtube.com/watch?v=${widget.cle}');
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
+        mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text("Impossible d'ouvrir YouTube.")));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -147,7 +160,7 @@ class _FeuilleLecteurState extends State<_FeuilleLecteur> {
               borderRadius: BorderRadius.circular(16),
               child: _indisponible
                   // certaines vidéos interdisent l'intégration : le lecteur
-                  // reste noir, autant l'expliquer et proposer YouTube.
+                  // reste noir, autant l'expliquer (le bouton YouTube est dessous).
                   ? Container(
                       color: CouleursSW.surface,
                       padding: const EdgeInsets.symmetric(vertical: 40),
@@ -160,6 +173,14 @@ class _FeuilleLecteurState extends State<_FeuilleLecteur> {
                     )
                   : YoutubePlayer(
                       controller: _controleur, aspectRatio: 16 / 9),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _ouvrirYoutube,
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: const Text('Ouvrir dans YouTube'),
+              ),
             ),
           ],
         ),

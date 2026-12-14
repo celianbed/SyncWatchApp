@@ -144,4 +144,7 @@ class YoutubePlayerEventHandler {
 
   /// Returns a [Future] that completes when the player is ready.
   Future<void> get isReady => _readyCompleter.future;
+
+  /// PATCH SyncWatch : vrai une fois l'événement Ready reçu (cf. close()).
+  bool get estPret => _readyCompleter.isCompleted;
 }

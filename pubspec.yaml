@@ -2,7 +2,7 @@ name: syncwatch_mobile
 description: "Application mobile SyncWatch — suivi de séries et de films."
 publish_to: 'none'
 
-version: 1.0.0+11
+version: 1.0.0+12
 
 environment:
   sdk: ^3.11.5
@@ -45,6 +45,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   # doublure de la couche native de google_sign_in (test/connexion_google_test.dart)
   google_sign_in_platform_interface: ^3.1.0
+  # doublure du WebView du lecteur YouTube (test/lecteur_youtube_test.dart)
+  webview_flutter_platform_interface: ^2.15.1
   # Génération de l'icône d'app et du splash à partir de assets/logo.png
   flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.7

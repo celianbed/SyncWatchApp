@@ -354,7 +354,14 @@ class YoutubePlayerController implements YoutubePlayerIFrameAPI {
 
   /// The unique player id.
   @internal
-  String get playerId => 'Youtube${key ?? hashCode}';
+  // PATCH SyncWatch : cet id sert de NOM DE VARIABLE JavaScript dans la page
+  // (canal de messages : `<<playerId>>.postMessage(...)`). Or un id de vidéo
+  // YouTube peut contenir « - » (ex. 0dclNQV71-k, pris comme clé par
+  // fromVideoId) : `Youtube0dclNQV71-k.postMessage` se lisait « Youtube0dclNQV71
+  // moins k » → ReferenceError, plus aucun message ne remontait. Sans Ready, la
+  // vidéo n'était jamais chargée : bouton rouge sans miniature, puis écran noir.
+  String get playerId =>
+      'Youtube${key ?? hashCode}'.replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_');
 
   /// MetaData for the currently loaded or cued video.
   YoutubeMetaData get metadata => _value.metaData;
@@ -710,7 +717,11 @@ class YoutubePlayerController implements YoutubePlayerIFrameAPI {
 
   /// Disposes the resources created by [YoutubePlayerController].
   Future<void> close() async {
-    await stopVideo();
+    // PATCH SyncWatch : stopVideo attend le lecteur prêt (_prepareData). Si on
+    // ferme avant (feuille refermée pendant le chargement, ou lecteur jamais
+    // chargé), close() restait bloqué indéfiniment et le serveur local ne
+    // s'arrêtait jamais.
+    if (_eventHandler.estPret) await stopVideo();
     await webViewController.removeJavaScriptChannel('youtube-$hashCode');
     await _eventHandler.videoStateController.close();
     await _valueController.close();
