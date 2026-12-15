@@ -1,0 +1,74 @@
+# SyncWatch App — consignes pour Claude
+
+App Flutter (iOS) de SyncWatch. Elle consomme l'API du dépôt
+`../SyncWatchAPI`, en prod sur `https://syncwatch-b3tv.onrender.com`. Le README
+détaille la configuration iOS (push, Sign in with Apple, Google Sign-In).
+
+## Langue et conventions
+
+- Répondre en français. Code, noms, commentaires et textes de l'interface sont
+  en français : garder ce style.
+- Commits en Conventional Commits, en français : `fix(accueil): …`,
+  `feat(avis): …`. Quand le commit change le numéro de build, le dire dans le
+  titre (`…, build 12`).
+- Ne committer ou pousser que sur demande.
+
+## Commandes
+
+- `flutter analyze` : doit rester à « No issues found! ».
+- `flutter test` : environ 120 tests, sans réseau.
+- `flutter run` vise l'API de prod. Pour une API locale :
+  `flutter run --dart-define=SYNCWATCH_API=http://127.0.0.1:8000`.
+- Version de publication :
+  1. incrémenter le numéro de build dans `pubspec.yaml` (`version: 1.0.0+N`) ;
+  2. lancer `flutter build ipa --release`, qui produit
+     `build/ios/ipa/syncwatch_mobile.ipa` ;
+  3. l'envoi sur App Store Connect (Transporter) est fait par l'utilisateur.
+
+## Architecture
+
+- `lib/api/` : client HTTP (`client_api.dart`) et session (JWT dans le
+  trousseau via `flutter_secure_storage`).
+- `lib/ecrans/` : un fichier par écran. `lib/widgets/` : composants partagés.
+  `lib/modeles/`, `lib/services/` (push), `lib/util/`.
+- État : Provider. Thème : `lib/theme.dart` (sombre, Sora et Inter, polices
+  embarquées dans `assets/google_fonts/`, sans téléchargement à l'exécution).
+
+## Pièges connus
+
+- `vendor/youtube_player_iframe` est une **copie modifiée** du paquet. Les
+  modifications sont marquées `PATCH SyncWatch`. Ne pas remplacer ce dossier
+  par une version publiée sans reporter les patchs :
+  - `playerId` n'accepte que `[A-Za-z0-9_]` : un tiret dans l'id YouTube
+    cassait le lecteur, parce que l'id sert de nom de variable JavaScript ;
+  - `close()` n'attend pas un lecteur qui n'est jamais devenu prêt.
+
+  `test/lecteur_youtube_test.dart` couvre ces deux points, avec une fausse
+  plateforme WebView.
+- Les push ne se testent que sur un appareil réel : le simulateur n'a pas de
+  jeton APNs.
+- Ne jamais journaliser un jeton, un mot de passe ou un `id_token`.
+
+## Exigences App Store
+
+Ne pas retirer sans en parler :
+- le signalement et le blocage (avis, profils) : règle 1.2 sur les contenus
+  publiés par les utilisateurs ;
+- la suppression du compte depuis l'app : règle 5.1.1 (v) ;
+- Sign in with Apple, tant que la connexion Google existe.
+
+Comptes pour les examinateurs Apple : `review@syncwatch.app` (pseudo `demo`) et
+`compte_demo2`. Le second est à supprimer une fois la validation obtenue.
+
+## Façon de travailler
+
+- Chaque bug corrigé reçoit un test de non-régression. Vérifier que ce test
+  **échoue sur l'ancien code** avant de conclure.
+- Avant de conclure qu'un bug vient d'un service externe (YouTube, TMDB),
+  chercher la cause réelle dans l'app.
+
+## Agents du projet (`.claude/agents/`)
+
+- `relecteur-flutter` : relecture d'une branche ou d'un écran avant un build.
+- `chasseur-echecs-silencieux` : erreurs avalées, écrans muets, actions qui
+  échouent sans message.
