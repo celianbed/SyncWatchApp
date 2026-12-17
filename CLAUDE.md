@@ -72,3 +72,6 @@ Comptes pour les examinateurs Apple : `review@syncwatch.app` (pseudo `demo`) et
 - `relecteur-flutter` : relecture d'une branche ou d'un écran avant un build.
 - `chasseur-echecs-silencieux` : erreurs avalées, écrans muets, actions qui
   échouent sans message.
+- `chasseur-lenteurs` : appels API en série ou relancés à chaque rebuild, un
+  appel par élément de liste, rebuilds trop larges, images trop grandes. Un
+  appel API coûte 0,3 à 1,5 s (API aux États-Unis, base à Francfort).
