@@ -420,6 +420,53 @@ class _Poignee extends StatelessWidget {
       );
 }
 
+/// Ferme la feuille quand on tire son contenu vers le bas alors qu'il est déjà
+/// en haut, comme une feuille iOS. Sans cela, dès que le contenu défile
+/// (clavier ouvert, longue liste), le défilement capte le geste et la feuille
+/// ne se ferme plus.
+class _FermerEnTirant extends StatefulWidget {
+  final Widget child;
+  const _FermerEnTirant({required this.child});
+
+  /// Distance tirée au-delà du haut qui ferme la feuille.
+  static const seuil = 80.0;
+
+  @override
+  State<_FermerEnTirant> createState() => _FermerEnTirantState();
+}
+
+class _FermerEnTirantState extends State<_FermerEnTirant> {
+  double _tire = 0; // cumul des débordements vers le bas (défilement Android)
+  bool _fermee = false;
+
+  void _fermer() {
+    if (_fermee) return;
+    _fermee = true;
+    Navigator.of(context).maybePop();
+  }
+
+  bool _surDefilement(ScrollNotification n) {
+    if (n.depth != 0) return false;
+    if (n is ScrollUpdateNotification &&
+        n.dragDetails != null &&
+        n.metrics.pixels < n.metrics.minScrollExtent - _FermerEnTirant.seuil) {
+      _fermer(); // rebond iOS au-delà du haut
+    } else if (n is OverscrollNotification &&
+        n.dragDetails != null &&
+        n.overscroll < 0) {
+      _tire -= n.overscroll;
+      if (_tire > _FermerEnTirant.seuil) _fermer();
+    } else if (n is ScrollEndNotification) {
+      _tire = 0;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => NotificationListener<ScrollNotification>(
+      onNotification: _surDefilement, child: widget.child);
+}
+
 // --- création et modification ------------------------------------------------
 
 /// Ce que l'utilisateur a saisi dans la feuille de collection.
@@ -481,92 +528,124 @@ class _FeuilleSaisieState extends State<_FeuilleSaisie> {
     return Padding(
       // la feuille remonte au-dessus du clavier
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const _Poignee(),
-            Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // En-tête fixe, hors du défilement : on peut toujours le tirer vers
+          // le bas pour fermer, même clavier ouvert.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 24, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CouvertureCollection(
-                    affiches: initiale?.affiches ?? const [], largeur: 64),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                const _Poignee(),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Annuler'),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 12, top: 4),
+                  child: Row(
                     children: [
-                      Text(creation ? 'Nouvelle collection' : 'Modifier la collection',
-                          style: typo.titleLarge),
-                      const SizedBox(height: 4),
-                      Text(
-                          'La couverture rassemble les affiches de tes premiers titres.',
-                          style: typo.bodySmall),
+                      CouvertureCollection(
+                          affiches: initiale?.affiches ?? const [], largeur: 64),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                                creation
+                                    ? 'Nouvelle collection'
+                                    : 'Modifier la collection',
+                                style: typo.titleLarge),
+                            const SizedBox(height: 4),
+                            Text(
+                                'La couverture rassemble les affiches de tes premiers titres.',
+                                style: typo.bodySmall),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-            Text('Nom', style: typo.labelLarge),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _nom,
-              autofocus: creation,
-              maxLength: 80,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.next,
-              style: typo.bodyMedium,
-              decoration: champ.copyWith(hintText: 'Ex. Séries de Noël'),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 8),
-            Text('Description', style: typo.labelLarge),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _description,
-              maxLength: 500,
-              maxLines: 4,
-              minLines: 2,
-              textCapitalization: TextCapitalization.sentences,
-              style: typo.bodyMedium,
-              decoration: champ.copyWith(
-                  hintText: 'Ce qui les rassemble (facultatif)'),
-            ),
-            const SizedBox(height: 8),
-            Text('Visibilité', style: typo.labelLarge),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _OptionVisibilite(
-                    icone: Icons.lock_outline,
-                    titre: 'Privée',
-                    detail: 'Toi seul la vois',
-                    choisie: !_publique,
-                    surTape: () => setState(() => _publique = false),
-                  ),
+          ),
+          Flexible(
+            child: _FermerEnTirant(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Nom', style: typo.labelLarge),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _nom,
+                      autofocus: creation,
+                      maxLength: 80,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.next,
+                      style: typo.bodyMedium,
+                      decoration: champ.copyWith(hintText: 'Ex. Séries de Noël'),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 8),
+                    Text('Description', style: typo.labelLarge),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _description,
+                      maxLength: 500,
+                      maxLines: 4,
+                      minLines: 2,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: typo.bodyMedium,
+                      decoration: champ.copyWith(
+                          hintText: 'Ce qui les rassemble (facultatif)'),
+                    ),
+                    const SizedBox(height: 8),
+                    Text('Visibilité', style: typo.labelLarge),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _OptionVisibilite(
+                            icone: Icons.lock_outline,
+                            titre: 'Privée',
+                            detail: 'Toi seul la vois',
+                            choisie: !_publique,
+                            surTape: () => setState(() => _publique = false),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _OptionVisibilite(
+                            icone: Icons.public,
+                            titre: 'Publique',
+                            detail: 'Sur ton profil, à liker',
+                            choisie: _publique,
+                            surTape: () => setState(() => _publique = true),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton(
+                      onPressed: _nom.text.trim().isEmpty ? null : _valider,
+                      child: Text(creation ? 'Créer la collection' : 'Enregistrer'),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _OptionVisibilite(
-                    icone: Icons.public,
-                    titre: 'Publique',
-                    detail: 'Sur ton profil, à liker',
-                    choisie: _publique,
-                    surTape: () => setState(() => _publique = true),
-                  ),
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _nom.text.trim().isEmpty ? null : _valider,
-              child: Text(creation ? 'Créer la collection' : 'Enregistrer'),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -801,7 +880,7 @@ class _FeuilleAjoutState extends State<_FeuilleAjout> {
             ConstrainedBox(
               constraints: BoxConstraints(
                   maxHeight: MediaQuery.sizeOf(context).height * .55),
-              child: liste,
+              child: _FermerEnTirant(child: liste),
             ),
             const SizedBox(height: 12),
             ElevatedButton(
