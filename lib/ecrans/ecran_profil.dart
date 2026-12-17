@@ -679,7 +679,14 @@ class _FeuilleEditionProfilState extends State<_FeuilleEditionProfil> {
               selection: _avatar,
               surChoisir: (url) => setState(() => _avatar = url),
             ),
-            const SizedBox(height: 24),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => _montrerCreditsAvatars(context),
+                child: Text('Crédits des avatars', style: typo.labelSmall),
+              ),
+            ),
+            const SizedBox(height: 8),
             ElevatedButton(
               onPressed: _chargement ? null : _enregistrer,
               child: _chargement
@@ -711,7 +718,8 @@ class _GrilleAvatars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 168,
+      // trois rangées et demie : la rangée coupée montre que la grille défile
+      height: 240,
       child: GridView.count(
         crossAxisCount: 5,
         mainAxisSpacing: 10,
@@ -742,6 +750,39 @@ class _GrilleAvatars extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Auteurs et licences des dessins proposés (CC BY 4.0 : citation exigée).
+void _montrerCreditsAvatars(BuildContext context) {
+  final typo = Theme.of(context).textTheme;
+  showDialog<void>(
+    context: context,
+    builder: (contexte) => AlertDialog(
+      title: const Text('Crédits des avatars'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Avatars générés par DiceBear (dicebear.com), d’après :',
+                style: typo.bodySmall),
+            const SizedBox(height: 10),
+            for (final f in famillesAvatars)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text('« ${f.nom} » de ${f.auteur} — ${f.licence}',
+                    style: typo.bodySmall),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.of(contexte).pop(),
+            child: const Text('Fermer')),
+      ],
+    ),
+  );
 }
 
 class _CaseAvatar extends StatelessWidget {

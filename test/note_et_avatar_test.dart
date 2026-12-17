@@ -265,6 +265,42 @@ void main() {
 
       expect(session.avatarEnvoye, '');
     });
+
+    test('les avatars d\'origine gardent leur URL, portée par des profils', () {
+      const origine = {
+        'fun-emoji': ['Aneka', 'Bandit', 'Cuddles', 'Milo'],
+        'bottts-neutral': ['Chester', 'Gizmo', 'Nova', 'Pixel'],
+        'adventurer': ['Alba', 'Jasper', 'Robin', 'Sasha'],
+        'thumbs': ['Coco', 'Loki', 'Mango', 'Ziggy'],
+      };
+      for (final MapEntry(key: style, value: graines) in origine.entries) {
+        for (final graine in graines) {
+          expect(avatarsProposes,
+              contains('https://api.dicebear.com/9.x/$style/png?seed=$graine&size=256'));
+        }
+      }
+    });
+
+    test('plus de choix, sans doublon, tous acceptés par l\'API', () {
+      expect(avatarsProposes.length, greaterThanOrEqualTo(60));
+      expect(avatarsProposes.toSet(), hasLength(avatarsProposes.length));
+      for (final url in avatarsProposes) {
+        // préfixe exigé par schemas/utilisateur.py (PREFIXE_AVATAR)
+        expect(url, startsWith('https://api.dicebear.com/9.x/'));
+        expect(url.length, lessThanOrEqualTo(500)); // longueur max en base
+      }
+    });
+
+    testWidgets('les crédits citent l\'auteur et la licence de chaque famille',
+        (tester) async {
+      await ouvrirEditionProfil(tester);
+      await tester.tap(find.text('Crédits des avatars'));
+      await tester.pumpAndSettle();
+      for (final f in famillesAvatars) {
+        expect(find.textContaining('« ${f.nom} » de ${f.auteur} — ${f.licence}'),
+            findsOneWidget);
+      }
+    });
   });
 
   group('pages légales', () {
