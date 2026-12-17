@@ -1,6 +1,7 @@
-// Accueil — « À regarder ce soir » : prochain épisode de chaque série suivie,
-// carrousel « Reprendre une série », puis bloc découverte : héro « Tendance
-// de la semaine », tendances, séries à l'antenne, films à l'affiche (TMDB).
+// Accueil — puces de genres, « À regarder ce soir » (prochain épisode de
+// chaque série en cours), « Tu pourrais aimer » (suggestions perso), puis
+// bloc découverte : tendances, plateformes, séries à l'antenne, films à
+// l'affiche, bientôt en salles, mieux notés, animation (TMDB).
 // Maquette HD · Accueil.
 import 'package:flutter/material.dart';
 
@@ -11,6 +12,7 @@ import '../util/snack.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
 import '../widgets/affiche_tmdb.dart';
+import '../widgets/exploration.dart';
 import '../widgets/notifications.dart';
 import '../widgets/rangee_resultats.dart';
 import 'ecran_activite.dart';
@@ -45,6 +47,12 @@ class _EcranAccueilState extends State<EcranAccueil>
   late Future<List<ResultatRecherche>> _tendances;
   late Future<List<ResultatRecherche>> _seriesALAntenne;
   late Future<List<ResultatRecherche>> _filmsALAffiche;
+  late Future<List<ResultatRecherche>> _bientot;
+  late Future<List<ResultatRecherche>> _mieuxNotes;
+  late Future<List<ResultatRecherche>> _animation;
+  // suggestions perso : rechargées avec « ce soir » (elles dépendent de ce
+  // qu'on suit), sans repasser par l'état de chargement
+  late Future<List<ResultatRecherche>> _pourToi;
 
   // Saisons par série (référence TMDB) — un seul appel /saisons par série.
   // On garde la liste entière, pas seulement la progression qu'on en tire :
@@ -66,6 +74,7 @@ class _EcranAccueilState extends State<EcranAccueil>
   void initState() {
     super.initState();
     _entrees = _charger();
+    _pourToi = _chargerResultats('/search/pour-toi');
     _chargerDecouverte();
   }
 
@@ -90,6 +99,9 @@ class _EcranAccueilState extends State<EcranAccueil>
     _seriesALAntenne =
         _chargerResultats('/search/nouveautes', {'type': 'serie'});
     _filmsALAffiche = _chargerResultats('/search/nouveautes', {'type': 'film'});
+    _bientot = _chargerResultats('/search/bientot');
+    _mieuxNotes = _chargerResultats('/search/mieux-notes');
+    _animation = _chargerResultats('/search/genre', {'genre': 'animation'});
   }
 
   /// Recharge sans blanchir l'écran : on attend la nouvelle liste avant de
@@ -101,6 +113,7 @@ class _EcranAccueilState extends State<EcranAccueil>
   /// renvoyait en chargement à chaque tic, ce qui donnait l'impression que
   /// toute la page se rechargeait. Seul le tiré-pour-rafraîchir les redemande.
   Future<void> _rafraichir({bool avecDecouverte = false}) async {
+    _rafraichirPourToi();
     final futur = _charger();
     List<AccueilEntree>? nouvelles;
     try {
@@ -118,6 +131,18 @@ class _EcranAccueilState extends State<EcranAccueil>
     });
     // le rechargement vient d'avoir lieu : sans ça, la révision le relancerait
     marquerAJour();
+  }
+
+  /// Nouvelles suggestions, posées une fois arrivées : un titre qu'on vient
+  /// de suivre en sort, sans que la rangée repasse par le chargement. Un
+  /// échec garde les anciennes.
+  Future<void> _rafraichirPourToi() async {
+    try {
+      final suggestions = await _chargerResultats('/search/pour-toi');
+      if (mounted) setState(() => _pourToi = Future.value(suggestions));
+    } on ExceptionApi {
+      // hors ligne : les suggestions affichées restent valables
+    }
   }
 
   /// L'entrée telle qu'elle doit s'afficher : avec le prochain épisode
@@ -287,6 +312,9 @@ class _EcranAccueilState extends State<EcranAccueil>
                     const ClocheNotifications(),
                   ],
                 ),
+                const SizedBox(height: 4),
+                const PucesGenres(),
+                const SizedBox(height: 20),
                 Text('À regarder ce soir', style: typo.headlineMedium),
                 const SizedBox(height: 16),
                 if (entrees.isEmpty)
@@ -303,26 +331,32 @@ class _EcranAccueilState extends State<EcranAccueil>
                         surOuvrir: () => _ouvrirSerie(entree)),
                     const SizedBox(height: 12),
                   ],
-                if (entrees.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text('Reprendre une série', style: typo.titleLarge),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    height: 150,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: entrees.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 12),
-                      itemBuilder: (_, i) => GestureDetector(
-                        onTap: () => _ouvrirSerie(entrees[i]),
-                        child: AfficheTmdb(
-                            chemin: entrees[i].serie.affiche,
-                            largeur: 100,
-                            hauteur: 150),
+                // Suggestions perso. « Reprendre une série » répétait ici
+                // les séries de « ce soir » ; la rangée se cache si rien ne
+                // ressort (compte neuf, panne).
+                FutureBuilder<List<ResultatRecherche>>(
+                  future: _pourToi,
+                  builder: (context, instantane) {
+                    final suggestions = instantane.data ?? const [];
+                    if (suggestions.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _EnteteSection(
+                              titre: 'Tu pourrais aimer',
+                              sousTitre: 'D’après ce que tu suis et ce que tu as vu',
+                              surVoirTout: () => _voirListe(
+                                  'Tu pourrais aimer', suggestions)),
+                          const SizedBox(height: 14),
+                          RangeeResultats(
+                              resultats: suggestions, surOuvrir: _ouvrirResultat),
+                        ],
                       ),
-                    ),
-                  ),
-                ],
+                    );
+                  },
+                ),
                 // ---- Bloc découverte ----
                 const SizedBox(height: 28),
                 FutureBuilder(
@@ -337,8 +371,8 @@ class _EcranAccueilState extends State<EcranAccueil>
                             sousTitre: 'Ce que tout le monde regarde',
                             surVoirTout: tendances.isEmpty
                                 ? null
-                                : () => _voirTout(
-                                    'Tendances cette semaine', _tendances)),
+                                : () => ouvrirListe(context,
+                                    'Tendances cette semaine', '/search/tendances')),
                         const SizedBox(height: 14),
                         if (tendancesInstantane.connectionState ==
                             ConnectionState.waiting)
@@ -366,11 +400,17 @@ class _EcranAccueilState extends State<EcranAccueil>
                   },
                 ),
                 const SizedBox(height: 24),
+                RangeePlateformes(
+                  surOuvrir: _ouvrirResultat,
+                  entete: (titre, sousTitre, surVoirTout) => _EnteteSection(
+                      titre: titre, sousTitre: sousTitre, surVoirTout: surVoirTout),
+                ),
+                const SizedBox(height: 24),
                 _EnteteSection(
                     titre: 'Séries à l’antenne',
                     sousTitre: 'De nouveaux épisodes cette semaine',
-                    surVoirTout: () =>
-                        _voirTout('Séries à l’antenne', _seriesALAntenne)),
+                    surVoirTout: () => ouvrirListe(context, 'Séries à l’antenne',
+                        '/search/nouveautes', {'type': 'serie'})),
                 const SizedBox(height: 14),
                 CarrouselResultats(
                     resultats: _seriesALAntenne, surOuvrir: _ouvrirResultat),
@@ -378,11 +418,37 @@ class _EcranAccueilState extends State<EcranAccueil>
                 _EnteteSection(
                     titre: 'Films à l’affiche',
                     sousTitre: 'En salles en ce moment',
-                    surVoirTout: () =>
-                        _voirTout('Films à l’affiche', _filmsALAffiche)),
+                    surVoirTout: () => ouvrirListe(context, 'Films à l’affiche',
+                        '/search/nouveautes', {'type': 'film'})),
                 const SizedBox(height: 14),
                 CarrouselResultats(
                     resultats: _filmsALAffiche, surOuvrir: _ouvrirResultat),
+                const SizedBox(height: 24),
+                _EnteteSection(
+                    titre: 'Bientôt en salles',
+                    sousTitre: 'Les prochaines sorties en France',
+                    surVoirTout: () => ouvrirListe(
+                        context, 'Bientôt en salles', '/search/bientot')),
+                const SizedBox(height: 14),
+                CarrouselResultats(resultats: _bientot, surOuvrir: _ouvrirResultat),
+                const SizedBox(height: 24),
+                _EnteteSection(
+                    titre: 'Les mieux notés',
+                    sousTitre: 'Séries et films incontournables',
+                    surVoirTout: () => ouvrirListe(
+                        context, 'Les mieux notés', '/search/mieux-notes')),
+                const SizedBox(height: 14),
+                CarrouselResultats(
+                    resultats: _mieuxNotes, surOuvrir: _ouvrirResultat),
+                const SizedBox(height: 24),
+                _EnteteSection(
+                    titre: 'Animation et animés',
+                    sousTitre: 'Dessins animés, films d’animation et animés',
+                    surVoirTout: () => ouvrirListe(context, 'Animation et animés',
+                        '/search/genre', {'genre': 'animation'})),
+                const SizedBox(height: 14),
+                CarrouselResultats(
+                    resultats: _animation, surOuvrir: _ouvrirResultat),
               ],
             );
           },
@@ -403,9 +469,10 @@ class _EcranAccueilState extends State<EcranAccueil>
     ouvrirFiche(context, resultat).then((_) => _rafraichir());
   }
 
-  void _voirTout(String titre, Future<List<ResultatRecherche>> resultats) {
+  void _voirListe(String titre, List<ResultatRecherche> resultats) {
     Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => EcranListeResultats(titre: titre, resultats: resultats)));
+        builder: (_) => EcranListeResultats(
+            titre: titre, resultats: Future.value(resultats))));
   }
 }
 

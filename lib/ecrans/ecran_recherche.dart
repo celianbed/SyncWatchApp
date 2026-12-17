@@ -180,25 +180,33 @@ class _EcranRechercheState extends State<EcranRecherche> {
   Widget _corpsTitres(List<ResultatRecherche> filtres) {
     if (_chargement) return const SqueletteListe(nombre: 6, hauteur: 72);
     if (_resultats == null) {
-      // défilante : clavier ouvert sur un petit iPhone, la rangée et
-      // l'indication ne tiennent pas ensemble
-      return ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          RangeeCollections(
-            collections: _populaires,
-            surOuvrir: _ouvrirCollection,
-            afficherAuteur: true,
-            entete: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text('Collections populaires',
-                  style: Theme.of(context).textTheme.titleMedium),
+      // Défilante : clavier ouvert sur un petit iPhone, la rangée et
+      // l'indication ne tiennent pas ensemble. L'indication occupe l'espace
+      // restant et s'y centre, comme dans l'onglet Utilisateurs : posée sous
+      // la rangée, elle restait collée en haut de l'écran.
+      return CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: RangeeCollections(
+              collections: _populaires,
+              surOuvrir: _ouvrirCollection,
+              afficherAuteur: true,
+              entete: Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text('Collections populaires',
+                    style: Theme.of(context).textTheme.titleMedium),
+              ),
             ),
           ),
-          const SizedBox(height: 48),
-          const _Indication(
-              icone: Icons.local_movies_outlined,
-              texte: 'Cherche une série ou un film\npour commencer à suivre.'),
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: _Indication(
+                  icone: Icons.local_movies_outlined,
+                  texte: 'Cherche une série ou un film\npour commencer à suivre.'),
+            ),
+          ),
         ],
       );
     }
