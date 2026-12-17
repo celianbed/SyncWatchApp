@@ -12,9 +12,11 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../api/client_api.dart';
 import '../modeles/modeles.dart';
+import '../services/fil_extraits.dart';
 import '../theme.dart';
 import '../widgets/squelette.dart';
 import '../widgets/affiche_tmdb.dart';
+import '../widgets/garde_bande_annonce.dart';
 import 'ecran_fiche_film.dart';
 import 'ecran_fiche_serie.dart';
 
@@ -39,7 +41,9 @@ class _EcranDecouverteState extends State<EcranDecouverte>
   bool _videoIndisponible = false; // trailer avec intégration bloquée (erreur YouTube)
   bool _chargement = false;
   String? _erreur;
-  int _pageChargee = 0; // dernière page de tendances chargée (feed infini)
+  late FilExtraits _fil; // pagination : sans fin, sans doublon
+  bool _suiteEnEchec = false; // la suite n'a pas pu être chargée : « Réessayer »
+  int _generation = 0; // change à chaque rechargement complet du feed
 
   /// Les « tendances de la semaine » de TMDB ne bougent qu'une fois par
   /// semaine : démarrer toujours à la page 1 montrait les mêmes vingt titres
@@ -48,6 +52,12 @@ class _EcranDecouverteState extends State<EcranDecouverte>
   final _premierePage = Random().nextInt(_pagesTendances) + 1;
   bool _chargeSuivant = false; // garde-fou : un seul préchargement à la fois
   final Set<String> _ajoutes = {}; // "type:reference" déjà suivis pendant la session
+
+  /// Décide quand montrer le repli « Regarder sur YouTube » (erreur du
+  /// lecteur, ou vidéo qui ne démarre jamais).
+  late final _garde = GardeBandeAnnonce(surChangement: (indisponible) {
+    if (mounted) setState(() => _videoIndisponible = indisponible);
+  });
 
   @override
   void initState() {
@@ -84,8 +94,10 @@ class _EcranDecouverteState extends State<EcranDecouverte>
       } else if (_enLecture) {
         _controleur?.playVideo();
       }
+      _garde.reprendre();
     } else {
       _controleur?.pauseVideo(); // onglet quitté : on met en pause
+      _garde.suspendre();
     }
   }
 
@@ -93,8 +105,10 @@ class _EcranDecouverteState extends State<EcranDecouverte>
   void didChangeAppLifecycleState(AppLifecycleState etat) {
     if (etat != AppLifecycleState.resumed) {
       _controleur?.pauseVideo();
+      _garde.suspendre();
     } else if (widget.actif && _enLecture) {
       _controleur?.playVideo();
+      _garde.reprendre();
     }
   }
 
@@ -103,6 +117,7 @@ class _EcranDecouverteState extends State<EcranDecouverte>
     _autoriserRotation(false);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     WidgetsBinding.instance.removeObserver(this);
+    _garde.dispose();
     _sousEtat?.cancel();
     _controleur?.close();
     super.dispose();
@@ -111,7 +126,7 @@ class _EcranDecouverteState extends State<EcranDecouverte>
   /// Suit l'état réel du lecteur : détecte les vidéos non intégrables, synchronise
   /// l'état lecture/pause, et force le démarrage si le lecteur reste « cued ».
   void _surEtatLecteur(YoutubePlayerValue valeur) {
-    final indisponible = valeur.error != YoutubeError.none;
+    _garde.surValeur(valeur);
     final etat = valeur.playerState;
     final joue = etat == PlayerState.playing;
 
@@ -125,13 +140,7 @@ class _EcranDecouverteState extends State<EcranDecouverte>
       if (_muet) _controleur?.mute();
     }
 
-    if (mounted &&
-        (indisponible != _videoIndisponible || joue != _enLecture)) {
-      setState(() {
-        _videoIndisponible = indisponible;
-        _enLecture = joue;
-      });
-    }
+    if (mounted && joue != _enLecture) setState(() => _enLecture = joue);
   }
 
   Future<void> _charger() async {
@@ -140,7 +149,9 @@ class _EcranDecouverteState extends State<EcranDecouverte>
       _erreur = null;
     });
     try {
-      final items = await _chargerPage(_premierePage);
+      final fil =
+          FilExtraits(chargerPage: _chargerPage, premierePage: _premierePage);
+      final items = await fil.suivants();
       if (!mounted) return;
       _sousEtat?.cancel();
       _controleur?.close();
@@ -164,14 +175,17 @@ class _EcranDecouverteState extends State<EcranDecouverte>
       _sousEtat = ctrl?.stream.listen(_surEtatLecteur);
       setState(() {
         _items = items;
+        _generation++;
+        _fil = fil;
+        _suiteEnEchec = false;
         _controleur = ctrl;
         _index = 0;
-        _pageChargee = _premierePage;
         _demarrageForce = false;
         _videoIndisponible = false;
         _enLecture = true;
         _chargement = false;
       });
+      if (ctrl != null) _garde.nouvelleVideo(actif: widget.actif);
     } on ExceptionApi catch (e) {
       if (!mounted) return;
       setState(() {
@@ -190,29 +204,32 @@ class _EcranDecouverteState extends State<EcranDecouverte>
     ];
   }
 
-  /// Précharge la page suivante et l'ajoute au feed (scroll infini). Quand les
-  /// tendances sont épuisées, reboucle à la page 1 → jamais de fin.
+  /// L'extrait affiché, ou null sur la page de chargement en bout de feed.
+  ExtraitFeed? get _courant => _index < _items.length ? _items[_index] : null;
+
+  /// Précharge la suite et l'ajoute au feed (scroll infini). Un échec n'est
+  /// pas silencieux : la page de bout de feed propose de réessayer, sinon on
+  /// restait bloqué sur la dernière vidéo, sans swipe pour relancer.
   Future<void> _chargerSuivant() async {
     if (_chargeSuivant) return;
     _chargeSuivant = true;
+    if (_suiteEnEchec) setState(() => _suiteEnEchec = false);
+    var attendue = false; // l'utilisateur attend sur la page de chargement
     try {
-      var page = _pageChargee + 1;
-      var nouveaux = await _chargerPage(page);
-      if (nouveaux.isEmpty) {
-        page = 1; // fin des tendances → on reboucle
-        nouveaux = await _chargerPage(page);
-      }
-      if (mounted && nouveaux.isNotEmpty) {
-        setState(() {
-          _items = [..._items, ...nouveaux];
-          _pageChargee = page;
-        });
-      }
+      final nouveaux = await _fil.suivants();
+      if (!mounted) return;
+      attendue = _index >= _items.length && nouveaux.isNotEmpty;
+      setState(() {
+        _items = [..._items, ...nouveaux];
+        _suiteEnEchec = nouveaux.isEmpty;
+      });
     } on ExceptionApi {
-      // silencieux : on retentera au prochain swipe
+      if (mounted) setState(() => _suiteEnEchec = true);
     } finally {
       _chargeSuivant = false;
     }
+    // la page de chargement est devenue un extrait : on lance sa vidéo
+    if (attendue && mounted) _changerPage(_index);
   }
 
   void _changerPage(int i) {
@@ -220,9 +237,21 @@ class _EcranDecouverteState extends State<EcranDecouverte>
       _index = i;
       _videoIndisponible = false;
     });
+    if (i >= _items.length) {
+      // page de chargement : rien à lire en attendant la suite
+      _controleur?.pauseVideo();
+      _garde.nouvelleVideo(actif: false);
+      _chargerSuivant();
+      return;
+    }
     _demarrageForce = false; // nouvelle vidéo → un nouveau coup de pouce autorisé
+    // Le contrôleur garde l'erreur de la vidéo précédente jusqu'à ce qu'une
+    // vidéo joue : on l'efface, sinon elle déciderait du sort de la suivante.
+    _controleur?.update(error: YoutubeError.none);
+    _garde.nouvelleVideo(actif: widget.actif);
     _controleur?.loadVideoById(videoId: _items[i].cleYoutube);
     if (_muet) _controleur?.mute(); // loadVideoById peut réactiver le son
+    _controleur?.playVideo(); // reprend après une pause sur la page de chargement
     // feed infini : précharge la suite quand on approche de la fin
     if (i >= _items.length - 3) _chargerSuivant();
   }
@@ -264,6 +293,7 @@ class _EcranDecouverteState extends State<EcranDecouverte>
 
   void _ouvrirFiche(ExtraitFeed e) {
     _controleur?.pauseVideo();
+    _garde.suspendre();
     setState(() => _enLecture = false);
     Navigator.of(context)
         .push(MaterialPageRoute(
@@ -275,6 +305,7 @@ class _EcranDecouverteState extends State<EcranDecouverte>
       if (widget.actif && mounted) {
         setState(() => _enLecture = true);
         _controleur?.playVideo();
+        _garde.reprendre();
       }
     });
   }
@@ -284,15 +315,25 @@ class _EcranDecouverteState extends State<EcranDecouverte>
   /// à la verticale.
   Widget _pleinEcran() {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    final courant = _courant;
     return GestureDetector(
       onTap: _basculerSon,
       child: ColoredBox(
         color: Colors.black,
-        child: Center(
-          child: _videoIndisponible
-              ? _FondIndisponible(extrait: _items[_index])
-              : YoutubePlayer(controller: _controleur!, aspectRatio: 16 / 9),
-        ),
+        child: courant == null
+            ? const Center(child: CircularProgressIndicator())
+            : _videoIndisponible
+            ? Stack(fit: StackFit.expand, children: [
+                _FondIndisponible(extrait: courant),
+                Center(
+                  child: _RepliYoutube(
+                    surOuvrir: () => _ouvrirYoutube(courant.cleYoutube),
+                  ),
+                ),
+              ])
+            : Center(
+                child: YoutubePlayer(controller: _controleur!, aspectRatio: 16 / 9),
+              ),
       ),
     );
   }
@@ -316,6 +357,7 @@ class _EcranDecouverteState extends State<EcranDecouverte>
       return const _MessageVide();
     }
     if (paysage && _controleur != null) return _pleinEcran();
+    final courant = _courant;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -326,17 +368,29 @@ class _EcranDecouverteState extends State<EcranDecouverte>
             child: YoutubePlayer(controller: _controleur!, aspectRatio: 16 / 9),
           ),
         ),
+        // Les surcouches restent toujours dans la pile, vides au besoin : en
+        // insérer une avant le PageView le décalait, Flutter le recréait et le
+        // feed repartait au premier extrait dès qu'une vidéo était indisponible.
         // Vidéo non intégrable : on masque le lecteur cassé par l'affiche du titre.
-        if (_videoIndisponible)
-          Positioned.fill(
-            child:
-                IgnorePointer(child: _FondIndisponible(extrait: _items[_index])),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: _videoIndisponible && courant != null
+                ? _FondIndisponible(extrait: courant)
+                : const SizedBox.shrink(),
           ),
+        ),
         PageView.builder(
+          // garde la position si le feed est reconstruit (rotation…) ; la
+          // génération change à chaque rechargement complet, qui repart en haut
+          key: PageStorageKey('extraits-$_generation'),
           scrollDirection: Axis.vertical,
           onPageChanged: _changerPage,
-          itemCount: _items.length,
+          // une page de plus en bout de feed : chargement, ou « Réessayer »
+          itemCount: _items.length + 1,
           itemBuilder: (context, i) {
+            if (i == _items.length) {
+              return _PageSuite(echec: _suiteEnEchec, surReessayer: _chargerSuivant);
+            }
             final e = _items[i];
             return _PageInfos(
               extrait: e,
@@ -348,13 +402,14 @@ class _EcranDecouverteState extends State<EcranDecouverte>
           },
         ),
         // Repli quand la bande-annonce refuse l'intégration : ouvrir sur YouTube.
-        if (_videoIndisponible)
-          Align(
-            alignment: const Alignment(0, -0.2),
-            child: _RepliYoutube(
-              surOuvrir: () => _ouvrirYoutube(_items[_index].cleYoutube),
-            ),
-          ),
+        Align(
+          alignment: const Alignment(0, -0.2),
+          child: _videoIndisponible && courant != null
+              ? _RepliYoutube(
+                  surOuvrir: () => _ouvrirYoutube(courant.cleYoutube),
+                )
+              : const SizedBox.shrink(),
+        ),
         // Bouton son en haut à droite (au-dessus du PageView → cliquable).
         SafeArea(
           child: Align(
@@ -536,6 +591,36 @@ class _RepliYoutube extends StatelessWidget {
           label: const Text('Regarder sur YouTube'),
         ),
       ],
+    );
+  }
+}
+
+/// Dernière page du feed, le temps que la suite arrive. Opaque : elle cache
+/// le lecteur, en pause derrière.
+class _PageSuite extends StatelessWidget {
+  final bool echec;
+  final VoidCallback surReessayer;
+  const _PageSuite({required this.echec, required this.surReessayer});
+
+  @override
+  Widget build(BuildContext context) {
+    final typo = Theme.of(context).textTheme;
+    return ColoredBox(
+      color: CouleursSW.fond,
+      child: Center(
+        child: echec
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Impossible de charger la suite.',
+                      style: typo.bodyMedium, textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                      onPressed: surReessayer, child: const Text('Réessayer')),
+                ],
+              )
+            : const CircularProgressIndicator(),
+      ),
     );
   }
 }
