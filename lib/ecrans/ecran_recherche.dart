@@ -8,7 +8,9 @@ import '../widgets/squelette.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
 import '../widgets/affiche_tmdb.dart';
+import '../widgets/collections.dart';
 import '../widgets/rangee_utilisateur.dart';
+import 'ecran_collection.dart';
 import 'ecran_fiche_film.dart';
 import 'ecran_fiche_serie.dart';
 import 'ecran_profil_public.dart';
@@ -27,6 +29,21 @@ class _EcranRechercheState extends State<EcranRecherche> {
   List<ResultatRecherche>? _resultats; // null = pas de recherche titres (séries + films)
   List<ResumeUtilisateur>? _users; // null = pas de recherche users
   bool _chargement = false;
+  // vitrine de l'écran vide : ce que la communauté a rassemblé
+  late Future<List<CollectionResume>> _populaires = _chargerPopulaires();
+
+  Future<List<CollectionResume>> _chargerPopulaires() =>
+      chargerCollections('/collections/populaires');
+
+  Future<void> _ouvrirCollection(CollectionResume c) async {
+    final avant = api.revision.value;
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => EcranCollection(idCollection: c.idCollection)));
+    // une collection signalée ne doit plus apparaître ici
+    if (mounted && api.revision.value != avant) {
+      setState(() => _populaires = _chargerPopulaires());
+    }
+  }
 
   @override
   void dispose() {
@@ -163,9 +180,27 @@ class _EcranRechercheState extends State<EcranRecherche> {
   Widget _corpsTitres(List<ResultatRecherche> filtres) {
     if (_chargement) return const SqueletteListe(nombre: 6, hauteur: 72);
     if (_resultats == null) {
-      return const _Indication(
-          icone: Icons.local_movies_outlined,
-          texte: 'Cherche une série ou un film\npour commencer à suivre.');
+      // défilante : clavier ouvert sur un petit iPhone, la rangée et
+      // l'indication ne tiennent pas ensemble
+      return ListView(
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          RangeeCollections(
+            collections: _populaires,
+            surOuvrir: _ouvrirCollection,
+            afficherAuteur: true,
+            entete: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text('Collections populaires',
+                  style: Theme.of(context).textTheme.titleMedium),
+            ),
+          ),
+          const SizedBox(height: 48),
+          const _Indication(
+              icone: Icons.local_movies_outlined,
+              texte: 'Cherche une série ou un film\npour commencer à suivre.'),
+        ],
+      );
     }
     if (filtres.isEmpty) {
       return const _Indication(icone: Icons.search_off, texte: 'Aucun résultat.');

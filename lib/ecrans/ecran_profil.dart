@@ -12,8 +12,10 @@ import '../modeles/modeles.dart';
 import '../theme.dart';
 import '../util/avatars.dart';
 import '../util/validation.dart';
+import '../widgets/collections.dart';
 import '../widgets/rangee_resultats.dart';
 import 'ecran_blocages.dart';
+import 'ecran_collection.dart';
 import 'ecran_communaute.dart';
 import 'ecran_liste_resultats.dart';
 import 'ecran_notifications.dart';
@@ -51,6 +53,7 @@ class _EcranProfilState extends State<EcranProfil>
   late Future<List<ResultatRecherche>> _favoris;
   late Future<List<ResultatRecherche>> _filmsVus;
   late Future<List<ResultatRecherche>> _aVoir;
+  late Future<List<CollectionResume>> _collections;
   late Future<int> _nonLues;
   Future<ProfilPublic>? _communaute; // compteurs abonnés/abonnements
 
@@ -65,6 +68,7 @@ class _EcranProfilState extends State<EcranProfil>
     _favoris = _chargerListe('/utilisateurs/moi/favoris');
     _filmsVus = _chargerListe('/utilisateurs/moi/films-vus');
     _aVoir = _chargerListe('/utilisateurs/moi/a-voir');
+    _collections = chargerCollections('/collections/moi');
     _nonLues = _chargerNonLues();
     final id = context.read<Session>().utilisateur?.id;
     if (id != null) _communaute = _chargerCommunaute(id);
@@ -93,7 +97,7 @@ class _EcranProfilState extends State<EcranProfil>
 
   Future<void> _rafraichir() async {
     setState(_charger);
-    await Future.wait([_stats, _favoris, _filmsVus, _aVoir]);
+    await Future.wait([_stats, _favoris, _filmsVus, _aVoir, _collections]);
   }
 
   @override
@@ -144,6 +148,35 @@ class _EcranProfilState extends State<EcranProfil>
             CarrouselResultats(
                 resultats: _favoris,
                 surOuvrir: (r) => ouvrirFiche(context, r)),
+            const SizedBox(height: 28),
+            RangeeCollections(
+              collections: _collections,
+              surOuvrir: (c) => _ouvrirCollection(c.idCollection),
+              entete: Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  children: [
+                    const Expanded(child: _TitreSection(titre: 'Collections')),
+                    TextButton.icon(
+                      onPressed: _nouvelleCollection,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Nouvelle'),
+                    ),
+                  ],
+                ),
+              ),
+              vide: Card(
+                child: ListTile(
+                  leading: const Icon(Icons.collections_bookmark_outlined),
+                  title: Text('Regroupe tes titres', style: typo.bodyMedium),
+                  subtitle: Text(
+                      'Tes séries de Noël, tes films cultes… privées ou '
+                      'partagées sur ton profil.',
+                      style: typo.bodySmall),
+                  onTap: _nouvelleCollection,
+                ),
+              ),
+            ),
             const SizedBox(height: 28),
             // Les films mis de côté depuis leur fiche : sans cette section, le
             // bouton « À voir plus tard » écrivait dans le vide.
@@ -281,6 +314,17 @@ class _EcranProfilState extends State<EcranProfil>
   }
 
   /// Ouvre une page légale servie par l'API, dans le navigateur du système.
+  void _ouvrirCollection(int idCollection) {
+    // la révision de l'API rechargera la rangée si la collection a changé
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => EcranCollection(idCollection: idCollection)));
+  }
+
+  Future<void> _nouvelleCollection() async {
+    final id = await creerCollection(context);
+    if (id != null && mounted) _ouvrirCollection(id);
+  }
+
   Future<void> _ouvrirPageLegale(String chemin) async {
     final uri = Uri.parse('${ClientApi.urlBase}$chemin');
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {

@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../util/format.dart';
 import '../widgets/affiche_tmdb.dart';
 import '../widgets/avis_abonnements.dart';
+import '../widgets/collections.dart';
 import '../widgets/section_casting.dart';
 import '../widgets/bouton_bande_annonce.dart';
 import '../widgets/feuille_recommander.dart';
@@ -139,6 +140,12 @@ class _EcranFicheFilmState extends State<EcranFicheFilm> {
     final typo = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(actions: [
+        IconButton(
+          icon: const Icon(Icons.playlist_add),
+          tooltip: 'Ajouter à une collection',
+          onPressed: () => ouvrirAjoutCollection(context,
+              type: 'film', referenceTmdb: widget.referenceTmdb),
+        ),
         IconButton(
           icon: const Icon(Icons.send_outlined),
           tooltip: 'Recommander à un ami',

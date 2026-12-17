@@ -9,6 +9,7 @@ import '../modeles/modeles.dart';
 import '../theme.dart';
 import '../widgets/affiche_tmdb.dart';
 import '../widgets/avis_abonnements.dart';
+import '../widgets/collections.dart';
 import '../widgets/section_casting.dart';
 import '../widgets/bouton_bande_annonce.dart';
 import '../widgets/feuille_recommander.dart';
@@ -285,6 +286,13 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
                   children: [
                     Expanded(
                         child: Text(serie.titre, style: typo.headlineMedium)),
+                    IconButton(
+                      icon: const Icon(Icons.playlist_add,
+                          color: CouleursSW.texteSecondaire),
+                      tooltip: 'Ajouter à une collection',
+                      onPressed: () => ouvrirAjoutCollection(context,
+                          type: 'serie', referenceTmdb: widget.referenceTmdb),
+                    ),
                     IconButton(
                       icon: const Icon(Icons.send_outlined,
                           color: CouleursSW.texteSecondaire),

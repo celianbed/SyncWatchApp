@@ -19,14 +19,18 @@ const _motifs = {
   'autre': 'Autre',
 };
 
-/// Ouvre la feuille de signalement. [idAvis] ou [idVise], jamais les deux.
-Future<void> ouvrirSignalement(
+/// Ouvre la feuille de signalement : [idAvis], [idCollection] ou [idVise],
+/// une seule cible. Renvoie vrai si le signalement est parti (le contenu
+/// disparaît alors de la vue de celui qui l'a signalé).
+Future<bool> ouvrirSignalement(
   BuildContext context, {
   int? idAvis,
+  int? idCollection,
   int? idVise,
   required String quoi,
 }) async {
-  assert((idAvis == null) != (idVise == null), 'une cible et une seule');
+  assert([idAvis, idCollection, idVise].where((c) => c != null).length == 1,
+      'une cible et une seule');
   final messager = ScaffoldMessenger.of(context);
 
   final motif = await showModalBottomSheet<String>(
@@ -63,18 +67,21 @@ Future<void> ouvrirSignalement(
       ),
     ),
   );
-  if (motif == null) return;
+  if (motif == null) return false;
 
   try {
     await api.post('/signalements', corps: {
       'id_avis': ?idAvis,
+      'id_collection': ?idCollection,
       'id_vise': ?idVise,
       'motif': motif,
     });
     messager.showSnackBar(const SnackBar(
         content: Text('Signalement envoyé. Nous l\'examinons sous 24 h.')));
+    return true;
   } on ExceptionApi catch (e) {
     messager.showSnackBar(SnackBar(content: Text(e.message)));
+    return false;
   }
 }
 

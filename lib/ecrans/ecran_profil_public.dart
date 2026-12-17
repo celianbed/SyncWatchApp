@@ -10,7 +10,9 @@ import '../widgets/avatar_utilisateur.dart';
 import '../widgets/moderation.dart';
 import '../widgets/badge_ami.dart';
 import '../widgets/chargeur_async.dart';
+import '../widgets/collections.dart';
 import '../widgets/rangee_resultats.dart';
+import 'ecran_collection.dart';
 import 'ecran_communaute.dart';
 import 'ecran_fiche_film.dart';
 import 'ecran_fiche_serie.dart';
@@ -34,6 +36,7 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
   late final Future<List<ResultatRecherche>> _series = _chargerSeries();
   late final Future<List<ResultatRecherche>> _films = _chargerFilms();
   late final Future<List<AvisProfil>> _avis = _chargerAvis();
+  late Future<List<CollectionResume>> _collections = _chargerCollections();
   late final Future<Compatibilite> _compat = _chargerCompat();
   ProfilPublic? _p;
   bool _enCours = false;
@@ -58,6 +61,20 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
   Future<List<AvisProfil>> _chargerAvis() async {
     final d = await api.get('/utilisateurs/${widget.idUtilisateur}/avis') as List;
     return [for (final a in d) AvisProfil.depuisJson(a as Map<String, dynamic>)];
+  }
+
+  Future<List<CollectionResume>> _chargerCollections() =>
+      chargerCollections('/utilisateurs/${widget.idUtilisateur}/collections');
+
+  Future<void> _ouvrirCollection(CollectionResume c) async {
+    final avant = api.revision.value;
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => EcranCollection(idCollection: c.idCollection)));
+    // un like ou un signalement change la rangée : on ne la recharge que
+    // s'il y a eu une écriture
+    if (mounted && api.revision.value != avant) {
+      setState(() => _collections = _chargerCollections());
+    }
   }
 
   Future<Compatibilite> _chargerCompat() async => Compatibilite.depuisJson(
@@ -210,6 +227,15 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
         const SizedBox(height: 12),
         CarrouselResultats(
             resultats: _films, surOuvrir: (r) => ouvrirFiche(context, r)),
+        // masquée s'il n'a aucune collection publique
+        RangeeCollections(
+          collections: _collections,
+          surOuvrir: _ouvrirCollection,
+          entete: Padding(
+            padding: const EdgeInsets.only(top: 28, bottom: 12),
+            child: Text('Collections', style: typo.titleMedium),
+          ),
+        ),
         const SizedBox(height: 28),
         Text('Derniers avis', style: typo.titleMedium),
         const SizedBox(height: 12),

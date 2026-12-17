@@ -20,7 +20,8 @@ détaille la configuration iOS (push, Sign in with Apple, Google Sign-In).
 - `flutter run` vise l'API de prod. Pour une API locale :
   `flutter run --dart-define=SYNCWATCH_API=http://127.0.0.1:8000`.
 - Version de publication :
-  1. incrémenter le numéro de build dans `pubspec.yaml` (`version: 1.0.0+N`) ;
+  1. incrémenter le numéro de build dans `pubspec.yaml` (`version: 1.1.0+N`),
+     et la version elle-même pour une nouvelle version publique ;
   2. lancer `flutter build ipa --release`, qui produit
      `build/ios/ipa/syncwatch_mobile.ipa` ;
   3. l'envoi sur App Store Connect (Transporter) est fait par l'utilisateur.
@@ -52,8 +53,8 @@ détaille la configuration iOS (push, Sign in with Apple, Google Sign-In).
 ## Exigences App Store
 
 Ne pas retirer sans en parler :
-- le signalement et le blocage (avis, profils) : règle 1.2 sur les contenus
-  publiés par les utilisateurs ;
+- le signalement et le blocage (avis, profils, collections) : règle 1.2 sur
+  les contenus publiés par les utilisateurs ;
 - la suppression du compte depuis l'app : règle 5.1.1 (v) ;
 - Sign in with Apple, tant que la connexion Google existe.
 

@@ -169,6 +169,10 @@ class ClientApi {
       _ecrire(chemin, () => _http.patch(_uri(chemin),
           headers: _entetes, body: corps == null ? null : jsonEncode(corps)));
 
+  Future<dynamic> put(String chemin, {Object? corps}) =>
+      _ecrire(chemin, () => _http.put(_uri(chemin),
+          headers: _entetes, body: corps == null ? null : jsonEncode(corps)));
+
   Future<dynamic> delete(String chemin) =>
       _ecrire(chemin, () => _http.delete(_uri(chemin), headers: _entetes));
 

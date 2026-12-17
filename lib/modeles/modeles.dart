@@ -580,3 +580,70 @@ class NotificationPublique {
   }
   return (vus: vus, total: total);
 }
+
+/// Auteur d'une collection.
+class AuteurCollection {
+  final int idUtilisateur;
+  final String pseudo;
+  final String? avatar;
+
+  AuteurCollection.depuisJson(Map<String, dynamic> json)
+      : idUtilisateur = json['id_utilisateur'] as int,
+        pseudo = json['pseudo'] as String,
+        avatar = json['avatar'] as String?;
+}
+
+/// Une collection dans une liste : de quoi afficher sa carte.
+class CollectionResume {
+  final int idCollection;
+  final String nom;
+  final String? description;
+  final bool estPublique;
+  final AuteurCollection auteur;
+  final int nombreElements;
+  final int nombreLikes;
+  final bool jeLike;
+  final List<String> affiches; // mosaïque de couverture, dans l'ordre
+  final List<String> genres;
+  final DateTime dateModification;
+
+  /// Renseigné seulement quand on demande ses collections pour un titre.
+  final bool? contient;
+
+  CollectionResume.depuisJson(Map<String, dynamic> json)
+      : idCollection = json['id_collection'] as int,
+        nom = json['nom'] as String,
+        description = json['description'] as String?,
+        estPublique = json['est_publique'] as bool,
+        auteur = AuteurCollection.depuisJson(json['auteur'] as Map<String, dynamic>),
+        nombreElements = json['nombre_elements'] as int,
+        nombreLikes = json['nombre_likes'] as int,
+        jeLike = json['je_like'] as bool,
+        affiches = [for (final a in json['affiches'] as List) a as String],
+        genres = [for (final g in json['genres'] as List) g as String],
+        dateModification = DateTime.parse(json['date_modification'] as String),
+        contient = json['contient'] as bool?;
+}
+
+/// Un titre dans une collection.
+class ElementCollection {
+  final int idElement;
+  final int position;
+  final ResultatRecherche titre;
+
+  ElementCollection.depuisJson(Map<String, dynamic> json)
+      : idElement = json['id_element'] as int,
+        position = json['position'] as int,
+        titre = ResultatRecherche.depuisJson(json);
+}
+
+class CollectionDetail extends CollectionResume {
+  final List<ElementCollection> elements;
+
+  CollectionDetail.depuisJson(super.json)
+      : elements = [
+          for (final e in json['elements'] as List)
+            ElementCollection.depuisJson(e as Map<String, dynamic>)
+        ],
+        super.depuisJson();
+}
