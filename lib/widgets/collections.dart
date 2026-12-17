@@ -1,6 +1,10 @@
 // Collections : listes de séries et de films de l'utilisateur.
-// Mosaïque de couverture, carte, rangée horizontale, feuille « Ajouter à une
-// collection » (depuis une fiche) et fenêtre de création / modification.
+// Couverture en collage, bannière en éventail, carte, rangée horizontale,
+// feuille « Ajouter à une collection » (depuis une fiche) et feuille de
+// création / modification.
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../api/client_api.dart';
@@ -9,49 +13,240 @@ import '../theme.dart';
 import 'affiche_tmdb.dart';
 import 'squelette.dart';
 
-/// Couverture carrée : les 4 premières affiches en 2×2, une seule si la
-/// collection n'en a qu'une, une icône si elle est vide.
-class MosaiqueCollection extends StatelessWidget {
+// --- couverture -----------------------------------------------------------------
+
+/// Collage des affiches de la collection, dans l'ordre de ses titres : c'est en
+/// réordonnant les titres qu'on choisit sa couverture. L'API en envoie 9 au
+/// plus ; la grille n'en pose que ce qu'il faut pour rester pleine.
+class CouvertureCollection extends StatelessWidget {
   final List<String> affiches;
-  final double taille;
+  final double largeur;
+  final double hauteur;
   final double rayon;
 
-  const MosaiqueCollection(
-      {super.key, required this.affiches, required this.taille, this.rayon = 12});
+  const CouvertureCollection({
+    super.key,
+    required this.affiches,
+    required this.largeur,
+    double? hauteur,
+    this.rayon = 12,
+  }) : hauteur = hauteur ?? largeur;
+
+  /// Combien d'affiches la grille pose pour [disponibles] : 1, 2, 3, 4 (2×2),
+  /// 6 (3×2) ou 9 (3×3). 6 cases sur un carré donnent le format des affiches.
+  static int nombrePose(int disponibles) => switch (disponibles) {
+        <= 3 => disponibles,
+        4 || 5 => 4,
+        6 || 7 || 8 => 6,
+        _ => 9,
+      };
 
   @override
   Widget build(BuildContext context) {
-    Widget contenu;
-    if (affiches.isEmpty) {
-      contenu = ColoredBox(
-        color: CouleursSW.surface,
-        child: Icon(Icons.collections_bookmark_outlined,
-            size: taille * .35,
-            color: CouleursSW.texteSecondaire.withValues(alpha: .6)),
-      );
-    } else if (affiches.length < 4) {
-      contenu = AfficheTmdb(
-          chemin: affiches.first, largeur: taille, hauteur: taille, rayon: 0);
-    } else {
-      final moitie = taille / 2;
-      contenu = Wrap(children: [
-        for (final chemin in affiches.take(4))
-          AfficheTmdb(
-              chemin: chemin,
-              largeur: moitie,
-              hauteur: moitie,
-              rayon: 0,
-              largeurTmdb: 185),
-      ]);
-    }
+    final poses = affiches.take(nombrePose(affiches.length)).toList();
     return ClipRRect(
       borderRadius: BorderRadius.circular(rayon),
-      child: SizedBox(width: taille, height: taille, child: contenu),
+      child: SizedBox(
+        width: largeur,
+        height: hauteur,
+        child: ColoredBox(
+          color: CouleursSW.fond,
+          child: poses.isEmpty ? const _CouvertureVide() : _grille(poses),
+        ),
+      ),
+    );
+  }
+
+  Widget _grille(List<String> a) {
+    // un filet de fond entre les affiches : le collage se lit comme un tout
+    const ecart = SizedBox(width: 1.5, height: 1.5);
+    Widget rangee(List<String> chemins) => Expanded(
+          child: Row(children: [
+            for (var i = 0; i < chemins.length; i++) ...[
+              if (i > 0) ecart,
+              Expanded(child: _Case(chemins[i])),
+            ],
+          ]),
+        );
+    Widget grille(int colonnes) => Column(children: [
+          for (var r = 0; r * colonnes < a.length; r++) ...[
+            if (r > 0) ecart,
+            rangee(a.sublist(r * colonnes, (r + 1) * colonnes)),
+          ],
+        ]);
+
+    return switch (a.length) {
+      1 => _Case(a[0]),
+      2 => Row(children: [
+          Expanded(child: _Case(a[0])),
+          ecart,
+          Expanded(child: _Case(a[1])),
+        ]),
+      // la première en grand, les deux suivantes empilées
+      3 => Row(children: [
+          Expanded(child: _Case(a[0])),
+          ecart,
+          Expanded(
+            child: Column(children: [
+              Expanded(child: _Case(a[1])),
+              ecart,
+              Expanded(child: _Case(a[2])),
+            ]),
+          ),
+        ]),
+      4 => grille(2),
+      _ => grille(3),
+    };
+  }
+}
+
+class _Case extends StatelessWidget {
+  final String chemin;
+  const _Case(this.chemin);
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (_, c) => AfficheTmdb(
+            chemin: chemin,
+            largeur: c.maxWidth,
+            hauteur: c.maxHeight,
+            rayon: 0,
+            // une petite case n'a pas besoin de l'affiche en grand
+            largeurTmdb: c.maxWidth > 120 ? 342 : 185),
+      );
+}
+
+class _CouvertureVide extends StatelessWidget {
+  const _CouvertureVide();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [CouleursSW.accent.withValues(alpha: .35), CouleursSW.surface],
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (_, c) => Center(
+          child: Icon(Icons.collections_bookmark_outlined,
+              size: math.min(c.maxWidth, c.maxHeight) * .32,
+              color: CouleursSW.texte.withValues(alpha: .7)),
+        ),
+      ),
     );
   }
 }
 
-/// « 12 titres · 3 ♥ », avec le cadenas d'une collection privée.
+/// En-tête de l'écran d'une collection : le collage flouté en fond, et les
+/// affiches en éventail par-dessus.
+class BanniereCollection extends StatelessWidget {
+  final List<String> affiches;
+  const BanniereCollection({super.key, required this.affiches});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (_, c) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          if (affiches.isEmpty)
+            const _CouvertureVide()
+          else
+            ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+              child: CouvertureCollection(
+                  affiches: affiches,
+                  largeur: c.maxWidth,
+                  hauteur: c.maxHeight,
+                  rayon: 0),
+            ),
+          // assombrit le flou et fond le bas dans la page
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  CouleursSW.fond.withValues(alpha: .55),
+                  CouleursSW.fond.withValues(alpha: .35),
+                  CouleursSW.fond,
+                ],
+                stops: const [0, .55, 1],
+              ),
+            ),
+          ),
+          if (affiches.isNotEmpty)
+            Align(
+              alignment: const Alignment(0, .55),
+              child: _Eventail(affiches: affiches, largeurDispo: c.maxWidth),
+            ),
+        ],
+      );
+    });
+  }
+}
+
+class _Eventail extends StatelessWidget {
+  final List<String> affiches;
+  final double largeurDispo;
+  const _Eventail({required this.affiches, required this.largeurDispo});
+
+  static const _maximum = 7;
+  static const _l = 88.0, _h = 132.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = math.min(affiches.length, _maximum);
+    final centre = (n - 1) / 2;
+    // le pas se resserre pour que l'éventail tienne dans la largeur
+    final pas = n < 2 ? 0.0 : math.min(54.0, (largeurDispo - 48 - _l) / (n - 1));
+    final largeur = _l + pas * (n - 1);
+    // les affiches du bord d'abord : celle du centre passe par-dessus
+    final ordre = List.generate(n, (i) => i)
+      ..sort((a, b) => (b - centre).abs().compareTo((a - centre).abs()));
+
+    return SizedBox(
+      width: largeur,
+      height: _h + 24,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (final i in ordre)
+            Positioned(
+              left: i * pas,
+              top: (i - centre).abs() * 7,
+              child: Transform.rotate(
+                angle: (i - centre) * .06,
+                child: Transform.scale(
+                  scale: 1 - (i - centre).abs() * .05,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: const [
+                        BoxShadow(
+                            color: Color(0x99000000),
+                            blurRadius: 18,
+                            offset: Offset(0, 8)),
+                      ],
+                    ),
+                    child: AfficheTmdb(
+                        chemin: affiches[i], largeur: _l, hauteur: _h, rayon: 10),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// --- cartes et rangées --------------------------------------------------------------
+
+/// « 12 titres · 3 ♥ ».
 String resumeCollection(CollectionResume c) {
   final titres = '${c.nombreElements} titre${c.nombreElements > 1 ? 's' : ''}';
   final likes = c.nombreLikes > 0 ? ' · ${c.nombreLikes} ♥' : '';
@@ -70,43 +265,57 @@ class CarteCollection extends StatelessWidget {
     this.afficherAuteur = false,
   });
 
+  static const largeur = 148.0;
+
   @override
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
     return GestureDetector(
       onTap: surTape,
       child: SizedBox(
-        width: 140,
+        width: largeur,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            MosaiqueCollection(affiches: collection.affiches, taille: 140),
-            const SizedBox(height: 6),
-            Row(children: [
-              if (!collection.estPublique) ...[
-                const Icon(Icons.lock_outline,
-                    size: 12, color: CouleursSW.texteSecondaire),
-                const SizedBox(width: 3),
-              ],
-              Expanded(
-                child: Text(collection.nom,
-                    style: typo.labelLarge,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
-              ),
+            Stack(children: [
+              CouvertureCollection(
+                  affiches: collection.affiches, largeur: largeur, rayon: 14),
+              if (!collection.estPublique)
+                const Positioned(top: 8, right: 8, child: _PastillePrivee()),
             ]),
+            const SizedBox(height: 8),
+            Text(collection.nom,
+                style: typo.labelLarge?.copyWith(fontSize: 14),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
             const SizedBox(height: 2),
             Text(
                 afficherAuteur
-                    ? 'par ${collection.auteur.pseudo}'
+                    ? 'par ${collection.auteur.pseudo} · ${resumeCollection(collection)}'
                     : resumeCollection(collection),
-                style: typo.labelSmall
-                    ?.copyWith(color: CouleursSW.texteSecondaire),
+                style: typo.labelSmall,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Petit cadenas posé sur la couverture d'une collection privée.
+class _PastillePrivee extends StatelessWidget {
+  const _PastillePrivee();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: CouleursSW.fond.withValues(alpha: .75),
+        shape: BoxShape.circle,
+      ),
+      child: const Icon(Icons.lock, size: 12, color: CouleursSW.texte),
     );
   }
 }
@@ -162,7 +371,7 @@ class RangeeCollections extends StatelessWidget {
           children: [
             ?enTete,
             SizedBox(
-              height: 186,
+              height: CarteCollection.largeur + 48,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: liste.length,
@@ -189,29 +398,55 @@ Future<List<CollectionResume>> chargerCollections(String chemin,
   ];
 }
 
+// --- feuilles : éléments communs ------------------------------------------------
+
+const _formeFeuille = RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(24)));
+
+class _Poignee extends StatelessWidget {
+  const _Poignee();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Container(
+          width: 36,
+          height: 4,
+          margin: const EdgeInsets.only(top: 10, bottom: 16),
+          decoration: BoxDecoration(
+            color: CouleursSW.texteSecondaire.withValues(alpha: .4),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+      );
+}
+
 // --- création et modification ------------------------------------------------
 
-/// Ce que l'utilisateur a saisi dans la fenêtre de collection.
+/// Ce que l'utilisateur a saisi dans la feuille de collection.
 typedef SaisieCollection = ({String nom, String? description, bool estPublique});
 
-/// Fenêtre de création (sans [initiale]) ou de modification d'une collection.
+/// Feuille de création (sans [initiale]) ou de modification d'une collection.
 Future<SaisieCollection?> saisirCollection(BuildContext context,
     {CollectionResume? initiale}) {
-  return showDialog<SaisieCollection>(
+  return showModalBottomSheet<SaisieCollection>(
     context: context,
-    builder: (_) => _DialogueCollection(initiale: initiale),
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: CouleursSW.surface,
+    shape: _formeFeuille,
+    builder: (_) => _FeuilleSaisie(initiale: initiale),
   );
 }
 
-class _DialogueCollection extends StatefulWidget {
+class _FeuilleSaisie extends StatefulWidget {
   final CollectionResume? initiale;
-  const _DialogueCollection({this.initiale});
+  const _FeuilleSaisie({this.initiale});
 
   @override
-  State<_DialogueCollection> createState() => _DialogueCollectionState();
+  State<_FeuilleSaisie> createState() => _FeuilleSaisieState();
 }
 
-class _DialogueCollectionState extends State<_DialogueCollection> {
+class _FeuilleSaisieState extends State<_FeuilleSaisie> {
   late final _nom = TextEditingController(text: widget.initiale?.nom);
   late final _description =
       TextEditingController(text: widget.initiale?.description);
@@ -237,51 +472,156 @@ class _DialogueCollectionState extends State<_DialogueCollection> {
 
   @override
   Widget build(BuildContext context) {
-    final creation = widget.initiale == null;
-    return AlertDialog(
-      title: Text(creation ? 'Nouvelle collection' : 'Modifier la collection'),
-      content: SingleChildScrollView(
+    final typo = Theme.of(context).textTheme;
+    final initiale = widget.initiale;
+    final creation = initiale == null;
+    // les champs ressortent sur le fond de la feuille
+    const champ = InputDecoration(fillColor: CouleursSW.fond);
+
+    return Padding(
+      // la feuille remonte au-dessus du clavier
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const _Poignee(),
+            Row(
+              children: [
+                CouvertureCollection(
+                    affiches: initiale?.affiches ?? const [], largeur: 64),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(creation ? 'Nouvelle collection' : 'Modifier la collection',
+                          style: typo.titleLarge),
+                      const SizedBox(height: 4),
+                      Text(
+                          'La couverture rassemble les affiches de tes premiers titres.',
+                          style: typo.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Text('Nom', style: typo.labelLarge),
+            const SizedBox(height: 8),
             TextField(
               controller: _nom,
               autofocus: creation,
               maxLength: 80,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'Nom (ex. Séries de Noël)'),
+              textInputAction: TextInputAction.next,
+              style: typo.bodyMedium,
+              decoration: champ.copyWith(hintText: 'Ex. Séries de Noël'),
               onChanged: (_) => setState(() {}),
             ),
+            const SizedBox(height: 8),
+            Text('Description', style: typo.labelLarge),
+            const SizedBox(height: 8),
             TextField(
               controller: _description,
               maxLength: 500,
-              maxLines: 3,
-              minLines: 1,
+              maxLines: 4,
+              minLines: 2,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'Description (facultative)'),
+              style: typo.bodyMedium,
+              decoration: champ.copyWith(
+                  hintText: 'Ce qui les rassemble (facultatif)'),
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _publique,
-              onChanged: (valeur) => setState(() => _publique = valeur),
-              title: const Text('Publique'),
-              subtitle: Text(
-                  _publique
-                      ? 'Visible sur ton profil, les autres peuvent la liker.'
-                      : 'Toi seul la vois.',
-                  style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Text('Visibilité', style: typo.labelLarge),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _OptionVisibilite(
+                    icone: Icons.lock_outline,
+                    titre: 'Privée',
+                    detail: 'Toi seul la vois',
+                    choisie: !_publique,
+                    surTape: () => setState(() => _publique = false),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _OptionVisibilite(
+                    icone: Icons.public,
+                    titre: 'Publique',
+                    detail: 'Sur ton profil, à liker',
+                    choisie: _publique,
+                    surTape: () => setState(() => _publique = true),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: _nom.text.trim().isEmpty ? null : _valider,
+              child: Text(creation ? 'Créer la collection' : 'Enregistrer'),
             ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Annuler')),
-        TextButton(
-            onPressed: _nom.text.trim().isEmpty ? null : _valider,
-            child: Text(creation ? 'Créer' : 'Enregistrer')),
-      ],
+    );
+  }
+}
+
+class _OptionVisibilite extends StatelessWidget {
+  final IconData icone;
+  final String titre;
+  final String detail;
+  final bool choisie;
+  final VoidCallback surTape;
+
+  const _OptionVisibilite({
+    required this.icone,
+    required this.titre,
+    required this.detail,
+    required this.choisie,
+    required this.surTape,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final typo = Theme.of(context).textTheme;
+    return Semantics(
+      selected: choisie,
+      button: true,
+      child: InkWell(
+        onTap: surTape,
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: choisie
+                ? CouleursSW.accent.withValues(alpha: .14)
+                : CouleursSW.fond,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+                color: choisie ? CouleursSW.accent : Colors.transparent,
+                width: 1.5),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icone,
+                  size: 20,
+                  color: choisie ? CouleursSW.accent : CouleursSW.texteSecondaire),
+              const SizedBox(height: 8),
+              Text(titre, style: typo.labelLarge),
+              const SizedBox(height: 2),
+              Text(detail, style: typo.labelSmall),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -311,7 +651,9 @@ Future<void> ouvrirAjoutCollection(BuildContext context,
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: CouleursSW.surface,
+    shape: _formeFeuille,
     builder: (_) => _FeuilleAjout(type: type, referenceTmdb: referenceTmdb),
   );
 }
@@ -409,51 +751,162 @@ class _FeuilleAjoutState extends State<_FeuilleAjout> {
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
     final collections = _collections;
+    final erreur = _erreur;
+
+    final Widget liste;
+    if (erreur != null) {
+      liste = Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Text(erreur, style: typo.bodySmall, textAlign: TextAlign.center));
+    } else if (collections == null) {
+      liste = const SqueletteListe(nombre: 3, hauteur: 64);
+    } else {
+      liste = ListView(
+        shrinkWrap: true,
+        padding: EdgeInsets.zero,
+        children: [
+          _LigneNouvelle(surTape: _nouvelle),
+          for (final c in collections)
+            _LigneCollection(
+              collection: c,
+              cochee: _coches.contains(c.idCollection),
+              enCours: _enCours.contains(c.idCollection),
+              surTape: () => _basculer(c),
+            ),
+          if (collections.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+              child: Text(
+                  'Tu n\'as pas encore de collection : crée la première, '
+                  'ce titre y sera ajouté.',
+                  style: typo.bodySmall),
+            ),
+        ],
+      );
+    }
+
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const _Poignee(),
             Text('Ajouter à une collection', style: typo.titleLarge),
+            const SizedBox(height: 4),
+            Text('Coche ou décoche : c\'est enregistré tout de suite.',
+                style: typo.bodySmall),
             const SizedBox(height: 12),
             ConstrainedBox(
               constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(context).size.height * 0.5),
-              child: _erreur != null
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Text(_erreur!,
-                          style: typo.bodySmall, textAlign: TextAlign.center))
-                  : collections == null
-                      ? const SqueletteListe(nombre: 3, hauteur: 56)
-                      : ListView(
-                          shrinkWrap: true,
-                          children: [
-                            for (final c in collections)
-                              CheckboxListTile(
-                                contentPadding: EdgeInsets.zero,
-                                value: _coches.contains(c.idCollection),
-                                onChanged: _enCours.contains(c.idCollection)
-                                    ? null
-                                    : (_) => _basculer(c),
-                                secondary: MosaiqueCollection(
-                                    affiches: c.affiches, taille: 44, rayon: 8),
-                                title: Text(c.nom, style: typo.titleSmall),
-                                subtitle: Text(resumeCollection(c),
-                                    style: typo.bodySmall),
-                              ),
-                          ],
-                        ),
+                  maxHeight: MediaQuery.sizeOf(context).height * .55),
+              child: liste,
             ),
-            const SizedBox(height: 4),
-            TextButton.icon(
-              onPressed: _nouvelle,
-              icon: const Icon(Icons.add),
-              label: const Text('Nouvelle collection'),
-            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Terminé')),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LigneNouvelle extends StatelessWidget {
+  final VoidCallback surTape;
+  const _LigneNouvelle({required this.surTape});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: surTape,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: CouleursSW.accent.withValues(alpha: .15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.add, color: CouleursSW.accent),
+          ),
+          const SizedBox(width: 14),
+          Text('Nouvelle collection',
+              style: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(color: CouleursSW.accent)),
+        ]),
+      ),
+    );
+  }
+}
+
+class _LigneCollection extends StatelessWidget {
+  final CollectionResume collection;
+  final bool cochee;
+  final bool enCours;
+  final VoidCallback surTape;
+
+  const _LigneCollection({
+    required this.collection,
+    required this.cochee,
+    required this.enCours,
+    required this.surTape,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final typo = Theme.of(context).textTheme;
+    return Semantics(
+      checked: cochee,
+      child: InkWell(
+        onTap: enCours ? null : surTape,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          child: Row(children: [
+            CouvertureCollection(
+                affiches: collection.affiches, largeur: 52, rayon: 10),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Flexible(
+                      child: Text(collection.nom,
+                          style: typo.labelLarge,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                    if (!collection.estPublique) ...[
+                      const SizedBox(width: 6),
+                      const Icon(Icons.lock_outline,
+                          size: 13, color: CouleursSW.texteSecondaire),
+                    ],
+                  ]),
+                  const SizedBox(height: 2),
+                  Text(resumeCollection(collection), style: typo.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 160),
+              child: Icon(
+                cochee ? Icons.check_circle : Icons.radio_button_unchecked,
+                key: ValueKey(cochee),
+                size: 26,
+                color: cochee ? CouleursSW.accent : CouleursSW.texteSecondaire,
+              ),
+            ),
+          ]),
         ),
       ),
     );

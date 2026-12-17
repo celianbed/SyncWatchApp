@@ -9,6 +9,7 @@ import '../api/session.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
 import '../widgets/affiche_tmdb.dart';
+import '../widgets/avatar_utilisateur.dart';
 import '../widgets/collections.dart';
 import '../widgets/moderation.dart';
 import '../widgets/squelette.dart';
@@ -31,6 +32,8 @@ class _EcranCollectionState extends State<EcranCollection> {
   // que le cœur change
   bool _jeLike = false;
   int _likes = 0;
+  // mode « Réorganiser » : les poignées n'apparaissent qu'à la demande
+  bool _reorganiser = false;
 
   @override
   void initState() {
@@ -57,6 +60,10 @@ class _EcranCollectionState extends State<EcranCollection> {
 
   bool get _estALui =>
       _collection?.auteur.idUtilisateur == context.read<Session>().utilisateur?.id;
+
+  /// La couverture suit l'ordre des titres : elle doit suivre les retraits et
+  /// les réorganisations sans attendre un rechargement.
+  List<String> get _affiches => [for (final e in _elements) ?e.titre.affiche];
 
   void _snack(String message) {
     if (mounted) {
@@ -151,7 +158,7 @@ class _EcranCollectionState extends State<EcranCollection> {
   Future<void> _reordonner(int ancien, int nouveau) async {
     final avant = List.of(_elements);
     setState(() {
-      // convention de ReorderableListView : l'indice d'arrivée compte
+      // convention de ReorderableList : l'indice d'arrivée compte
       // l'élément déplacé
       if (nouveau > ancien) nouveau -= 1;
       _elements.insert(nouveau, _elements.removeAt(ancien));
@@ -185,89 +192,169 @@ class _EcranCollectionState extends State<EcranCollection> {
     }
 
     final aLui = _estALui;
-    final entete = _Entete(
-        collection: collection,
-        nombreTitres: _elements.length,
-        likes: _likes,
-        estALui: aLui);
-    final vide = Padding(
-      padding: const EdgeInsets.all(32),
-      child: Text(
-          aLui
-              ? 'Ajoute des titres depuis leur fiche, avec le bouton ⊕.'
-              : 'Cette collection est vide.',
-          style: Theme.of(context).textTheme.bodySmall,
-          textAlign: TextAlign.center),
-    );
+    final typo = Theme.of(context).textTheme;
+    const marge = EdgeInsets.symmetric(horizontal: 24);
+
+    final Widget liste;
+    if (_elements.isEmpty) {
+      liste = SliverToBoxAdapter(
+        child: Padding(
+          padding: marge,
+          child: _Vide(aLui: aLui),
+        ),
+      );
+    } else if (aLui && _reorganiser) {
+      liste = SliverPadding(
+        padding: marge,
+        sliver: SliverReorderableList(
+          itemCount: _elements.length,
+          onReorder: _reordonner,
+          itemBuilder: (_, i) => _LigneElement(
+            key: ValueKey(_elements[i].idElement),
+            element: _elements[i],
+            rang: i + 1,
+            fin: ReorderableDragStartListener(
+              index: i,
+              child: const Padding(
+                padding: EdgeInsets.all(8),
+                child: Icon(Icons.drag_handle, color: CouleursSW.texteSecondaire),
+              ),
+            ),
+          ),
+        ),
+      );
+    } else {
+      liste = SliverPadding(
+        padding: marge,
+        sliver: SliverList.builder(
+          itemCount: _elements.length,
+          itemBuilder: (_, i) {
+            final element = _elements[i];
+            final ligne = _LigneElement(element: element, rang: i + 1);
+            if (!aLui) return ligne;
+            return Dismissible(
+              key: ValueKey(element.idElement),
+              direction: DismissDirection.endToStart,
+              background: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 20),
+                decoration: BoxDecoration(
+                  color: CouleursSW.danger.withValues(alpha: .18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.delete_outline, color: CouleursSW.danger),
+              ),
+              onDismissed: (_) => _retirer(element),
+              child: ligne,
+            );
+          },
+        ),
+      );
+    }
 
     return Scaffold(
-      appBar: AppBar(
-        actions: aLui
-            ? [
-                IconButton(
-                    icon: const Icon(Icons.edit_outlined),
-                    tooltip: 'Modifier',
-                    onPressed: _modifier),
-                PopupMenuButton<String>(
-                  onSelected: (_) => _supprimer(),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                        value: 'supprimer',
-                        child: Text('Supprimer la collection',
-                            style: TextStyle(color: CouleursSW.danger))),
-                  ],
-                ),
-              ]
-            : [
-                IconButton(
-                  icon: Icon(_jeLike ? Icons.favorite : Icons.favorite_border,
-                      color: _jeLike ? CouleursSW.danger : null),
-                  tooltip: _jeLike ? 'Ne plus aimer' : 'J’aime',
-                  onPressed: _basculerLike,
-                ),
-                PopupMenuButton<String>(
-                  onSelected: (_) => _signaler(),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                        value: 'signaler', child: Text('Signaler la collection')),
-                  ],
-                ),
-              ],
-      ),
       body: RefreshIndicator(
         onRefresh: _charger,
-        child: aLui
-            ? ReorderableListView.builder(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-                header: Column(children: [entete, if (_elements.isEmpty) vide]),
-                itemCount: _elements.length,
-                onReorder: _reordonner,
-                itemBuilder: (_, i) {
-                  final element = _elements[i];
-                  return Dismissible(
-                    key: ValueKey(element.idElement),
-                    direction: DismissDirection.endToStart,
-                    background: Container(
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 20),
-                      color: CouleursSW.danger.withValues(alpha: .2),
-                      child: const Icon(Icons.delete_outline,
-                          color: CouleursSW.danger),
-                    ),
-                    onDismissed: (_) => _retirer(element),
-                    child: _LigneElement(element: element),
-                  );
-                },
-              )
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-                children: [
-                  entete,
-                  if (_elements.isEmpty) vide,
-                  for (final element in _elements) _LigneElement(element: element),
-                ],
+        edgeOffset: 280,
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              pinned: true,
+              expandedHeight: 250,
+              backgroundColor: CouleursSW.fond,
+              actions: [_menu(aLui)],
+              flexibleSpace: FlexibleSpaceBar(
+                collapseMode: CollapseMode.parallax,
+                background: BanniereCollection(affiches: _affiches),
               ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+                child: _Entete(
+                  collection: collection,
+                  nombreTitres: _elements.length,
+                  likes: _likes,
+                  estALui: aLui,
+                  actions: aLui
+                      ? OutlinedButton.icon(
+                          onPressed: _modifier,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: CouleursSW.accent,
+                            side: const BorderSide(color: CouleursSW.accent),
+                          ),
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: const Text('Modifier'),
+                        )
+                      : _BoutonLike(
+                          aime: _jeLike, likes: _likes, surTape: _basculerLike),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 28, 12, 8),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('Titres', style: typo.titleMedium)),
+                    if (aLui && _elements.length > 1)
+                      TextButton.icon(
+                        onPressed: () =>
+                            setState(() => _reorganiser = !_reorganiser),
+                        icon: Icon(_reorganiser ? Icons.check : Icons.swap_vert,
+                            size: 18),
+                        label: Text(_reorganiser ? 'Terminé' : 'Réorganiser'),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (aLui && _elements.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: Text(
+                      _reorganiser
+                          ? 'Fais glisser les titres : les premiers composent la couverture.'
+                          : 'Glisse un titre vers la gauche pour le retirer.',
+                      style: typo.labelSmall),
+                ),
+              ),
+            liste,
+            const SliverToBoxAdapter(child: SizedBox(height: 40)),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _menu(bool aLui) {
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_horiz),
+      color: CouleursSW.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      onSelected: (choix) => choix == 'supprimer' ? _supprimer() : _signaler(),
+      itemBuilder: (_) => [
+        if (aLui)
+          const PopupMenuItem(
+            value: 'supprimer',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.delete_outline, color: CouleursSW.danger),
+              title: Text('Supprimer la collection',
+                  style: TextStyle(color: CouleursSW.danger)),
+            ),
+          )
+        else
+          const PopupMenuItem(
+            value: 'signaler',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.flag_outlined),
+              title: Text('Signaler la collection'),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -277,98 +364,221 @@ class _Entete extends StatelessWidget {
   final int nombreTitres;
   final int likes;
   final bool estALui;
+  final Widget actions;
 
   const _Entete({
     required this.collection,
     required this.nombreTitres,
     required this.likes,
     required this.estALui,
+    required this.actions,
   });
 
   @override
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
     final description = collection.description;
-    final details = [
-      '$nombreTitres titre${nombreTitres > 1 ? 's' : ''}',
-      if (likes > 0) '$likes ♥',
-      collection.estPublique ? 'Publique' : 'Privée',
-    ].join(' · ');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final auteur = collection.auteur;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(collection.nom,
+            style: typo.headlineMedium?.copyWith(fontSize: 26)),
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: estALui
+              ? null
+              : () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) =>
+                      EcranProfilPublic(idUtilisateur: auteur.idUtilisateur))),
+          child: Row(
             children: [
-              MosaiqueCollection(affiches: collection.affiches, taille: 112),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(collection.nom, style: typo.headlineSmall),
-                    const SizedBox(height: 6),
-                    if (!estALui)
-                      GestureDetector(
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => EcranProfilPublic(
-                                idUtilisateur: collection.auteur.idUtilisateur))),
-                        child: Text('par ${collection.auteur.pseudo}',
-                            style: typo.bodyMedium
-                                ?.copyWith(color: CouleursSW.accentSecondaire)),
-                      ),
-                    const SizedBox(height: 4),
-                    Text(details, style: typo.bodySmall),
-                  ],
-                ),
+              AvatarUtilisateur(
+                  pseudo: auteur.pseudo, avatar: auteur.avatar, taille: 26),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(estALui ? 'Ta collection' : 'par ${auteur.pseudo}',
+                    style: typo.bodyMedium?.copyWith(
+                        color: estALui
+                            ? CouleursSW.texteSecondaire
+                            : CouleursSW.accentSecondaire),
+                    overflow: TextOverflow.ellipsis),
               ),
             ],
           ),
-          if (description != null) ...[
-            const SizedBox(height: 14),
-            Text(description, style: typo.bodyMedium),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _Info(
+                icone: Icons.movie_filter_outlined,
+                texte: '$nombreTitres titre${nombreTitres > 1 ? 's' : ''}'),
+            if (likes > 0) _Info(icone: Icons.favorite, texte: '$likes'),
+            collection.estPublique
+                ? const _Info(icone: Icons.public, texte: 'Publique')
+                : const _Info(icone: Icons.lock_outline, texte: 'Privée'),
           ],
-          if (collection.genres.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final genre in collection.genres)
-                  Chip(
-                    label: Text(genre, style: typo.labelSmall),
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
-            ),
-          ],
+        ),
+        if (description != null) ...[
+          const SizedBox(height: 16),
+          Text(description, style: typo.bodyMedium?.copyWith(height: 1.45)),
         ],
+        if (collection.genres.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text(collection.genres.join(' · '),
+              style: typo.bodySmall?.copyWith(color: CouleursSW.accent)),
+        ],
+        const SizedBox(height: 18),
+        SizedBox(width: double.infinity, child: actions),
+      ],
+    );
+  }
+}
+
+/// Pastille d'information : nombre de titres, likes, visibilité.
+class _Info extends StatelessWidget {
+  final IconData icone;
+  final String texte;
+  const _Info({required this.icone, required this.texte});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: CouleursSW.surface,
+        borderRadius: BorderRadius.circular(20),
       ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icone, size: 14, color: CouleursSW.texteSecondaire),
+        const SizedBox(width: 6),
+        Text(texte,
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(fontSize: 12, color: CouleursSW.texte)),
+      ]),
+    );
+  }
+}
+
+class _BoutonLike extends StatelessWidget {
+  final bool aime;
+  final int likes;
+  final VoidCallback surTape;
+
+  const _BoutonLike(
+      {required this.aime, required this.likes, required this.surTape});
+
+  @override
+  Widget build(BuildContext context) {
+    final icone = Icon(aime ? Icons.favorite : Icons.favorite_border, size: 20);
+    final libelle = Text(aime ? 'Tu aimes cette collection' : 'J’aime');
+    if (aime) {
+      return ElevatedButton.icon(
+        onPressed: surTape,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: CouleursSW.danger.withValues(alpha: .16),
+          foregroundColor: CouleursSW.danger,
+          elevation: 0,
+        ),
+        icon: icone,
+        label: libelle,
+      );
+    }
+    return ElevatedButton.icon(onPressed: surTape, icon: icone, label: libelle);
+  }
+}
+
+class _Vide extends StatelessWidget {
+  final bool aLui;
+  const _Vide({required this.aLui});
+
+  @override
+  Widget build(BuildContext context) {
+    final typo = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: CouleursSW.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(children: [
+        const Icon(Icons.playlist_add, color: CouleursSW.accent, size: 28),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+              aLui
+                  ? 'Ajoute des titres depuis leur fiche, avec le bouton '
+                      '« Ajouter à une collection ».'
+                  : 'Cette collection est encore vide.',
+              style: typo.bodySmall),
+        ),
+      ]),
     );
   }
 }
 
 class _LigneElement extends StatelessWidget {
   final ElementCollection element;
-  const _LigneElement({required this.element});
+  final int rang;
+  final Widget? fin;
+
+  const _LigneElement({super.key, required this.element, required this.rang, this.fin});
 
   @override
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
     final titre = element.titre;
     final annee = titre.dateSortie?.year;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(vertical: 4),
-      leading: AfficheTmdb(
-          chemin: titre.affiche, largeur: 40, hauteur: 60, rayon: 6, largeurTmdb: 92),
-      title: Text(titre.titre,
-          style: typo.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-          [titre.type == 'serie' ? 'Série' : 'Film', ?annee?.toString()].join(' · '),
-          style: typo.bodySmall),
-      onTap: () => ouvrirFiche(context, titre),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: fin == null ? () => ouvrirFiche(context, titre) : null,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 26,
+                child: Text('$rang',
+                    style: typo.labelLarge
+                        ?.copyWith(color: CouleursSW.texteSecondaire)),
+              ),
+              AfficheTmdb(
+                  chemin: titre.affiche,
+                  largeur: 48,
+                  hauteur: 72,
+                  rayon: 8,
+                  largeurTmdb: 92),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(titre.titre,
+                        style: typo.titleMedium,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 4),
+                    Text(
+                        [titre.type == 'serie' ? 'Série' : 'Film', ?annee?.toString()]
+                            .join(' · '),
+                        style: typo.bodySmall),
+                  ],
+                ),
+              ),
+              fin ??
+                  const Icon(Icons.chevron_right,
+                      color: CouleursSW.texteSecondaire),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
