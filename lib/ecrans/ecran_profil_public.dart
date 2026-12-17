@@ -73,7 +73,7 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
     // un like ou un signalement change la rangée : on ne la recharge que
     // s'il y a eu une écriture
     if (mounted && api.revision.value != avant) {
-      setState(() => _collections = _chargerCollections());
+      setState(() { _collections = _chargerCollections(); });
     }
   }
 
@@ -134,7 +134,7 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
       body: ChargeurAsync<ProfilPublic>(
         future: _profil,
         squelette: const SqueletteListe(nombre: 5),
-        surReessayer: () => setState(() => _profil = _chargerProfil()),
+        surReessayer: () => setState(() { _profil = _chargerProfil(); }),
         enfant: _contenu,
       ),
     );

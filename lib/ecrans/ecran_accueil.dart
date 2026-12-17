@@ -20,7 +20,7 @@ import 'ecran_fiche_serie.dart';
 import 'ecran_liste_resultats.dart';
 
 class EcranAccueil extends StatefulWidget {
-    /// Onglet à l'écran ? La coquille les construit tous, n'en montre qu'un.
+  /// Onglet à l'écran ? La coquille les construit tous, n'en montre qu'un.
   final bool actif;
   const EcranAccueil({super.key, this.actif = false});
 
@@ -28,8 +28,7 @@ class EcranAccueil extends StatefulWidget {
   State<EcranAccueil> createState() => _EcranAccueilState();
 }
 
-class _EcranAccueilState extends State<EcranAccueil>
-    with RafraichitSiPerime {
+class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
   @override
   bool get visible => widget.actif;
 
@@ -81,23 +80,27 @@ class _EcranAccueilState extends State<EcranAccueil>
   Future<List<AccueilEntree>> _charger() async {
     final donnees = await api.get('/accueil') as List;
     return [
-      for (final e in donnees) AccueilEntree.depuisJson(e as Map<String, dynamic>)
+      for (final e in donnees)
+        AccueilEntree.depuisJson(e as Map<String, dynamic>),
     ];
   }
 
-  Future<List<ResultatRecherche>> _chargerResultats(String chemin,
-      [Map<String, String>? params]) async {
+  Future<List<ResultatRecherche>> _chargerResultats(
+    String chemin, [
+    Map<String, String>? params,
+  ]) async {
     final donnees = await api.get(chemin, params: params) as List;
     return [
       for (final r in donnees)
-        ResultatRecherche.depuisJson(r as Map<String, dynamic>)
+        ResultatRecherche.depuisJson(r as Map<String, dynamic>),
     ];
   }
 
   void _chargerDecouverte() {
     _tendances = _chargerResultats('/search/tendances');
-    _seriesALAntenne =
-        _chargerResultats('/search/nouveautes', {'type': 'serie'});
+    _seriesALAntenne = _chargerResultats('/search/nouveautes', {
+      'type': 'serie',
+    });
     _filmsALAffiche = _chargerResultats('/search/nouveautes', {'type': 'film'});
     _bientot = _chargerResultats('/search/bientot');
     _mieuxNotes = _chargerResultats('/search/mieux-notes');
@@ -119,7 +122,12 @@ class _EcranAccueilState extends State<EcranAccueil>
     try {
       nouvelles = await futur;
     } on ExceptionApi {
-      if (mounted) setState(() => _entrees = futur); // laisse voir l'erreur
+      // laisse voir l'erreur
+      if (mounted) {
+        setState(() {
+          _entrees = futur;
+        });
+      }
       return;
     }
     if (!mounted) return;
@@ -139,7 +147,11 @@ class _EcranAccueilState extends State<EcranAccueil>
   Future<void> _rafraichirPourToi() async {
     try {
       final suggestions = await _chargerResultats('/search/pour-toi');
-      if (mounted) setState(() => _pourToi = Future.value(suggestions));
+      if (mounted) {
+        setState(() {
+          _pourToi = Future.value(suggestions);
+        });
+      }
     } on ExceptionApi {
       // hors ligne : les suggestions affichées restent valables
     }
@@ -175,7 +187,7 @@ class _EcranAccueilState extends State<EcranAccueil>
       final donnees = await api.get('/series/$referenceTmdb/saisons') as List;
       final saisons = [
         for (final s in donnees)
-          SaisonAvecEpisodes.depuisJson(s as Map<String, dynamic>)
+          SaisonAvecEpisodes.depuisJson(s as Map<String, dynamic>),
       ];
       if (mounted) setState(() => _saisons[referenceTmdb] = saisons);
     } on ExceptionApi {
@@ -248,7 +260,9 @@ class _EcranAccueilState extends State<EcranAccueil>
       await api.delete('/episodes/$idEpisode/vu');
       _message('${entree.episode.code} remis en non vu');
     } on ExceptionApi catch (e) {
-      if (mounted) setState(() => _appliquerLocalement(entree, idEpisode, true));
+      if (mounted) {
+        setState(() => _appliquerLocalement(entree, idEpisode, true));
+      }
       _message(e.message);
     }
   }
@@ -283,16 +297,17 @@ class _EcranAccueilState extends State<EcranAccueil>
             }
             if (instantane.hasError) {
               return _MessageCentre(
-                  icone: Icons.cloud_off,
-                  texte: 'API injoignable.\n${instantane.error}',
-                  surReessayer: _rafraichir);
+                icone: Icons.cloud_off,
+                texte: 'API injoignable.\n${instantane.error}',
+                surReessayer: _rafraichir,
+              );
             }
             // Le prochain épisode recalculé sur place prime sur celui que le
             // serveur avait envoyé ; une série dont tout le diffusé est vu
             // quitte la liste, exactement comme le ferait l'API.
             final entrees = [
               for (final e in instantane.data ?? <AccueilEntree>[])
-                ?_avecProchainLocal(e)
+                ?_avecProchainLocal(e),
             ];
             return ListView(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
@@ -302,12 +317,16 @@ class _EcranAccueilState extends State<EcranAccueil>
                     Text(_salutation(), style: typo.bodySmall),
                     const Spacer(),
                     IconButton(
-                      icon: const Icon(Icons.dynamic_feed_outlined,
-                          color: CouleursSW.texteSecondaire),
+                      icon: const Icon(
+                        Icons.dynamic_feed_outlined,
+                        color: CouleursSW.texteSecondaire,
+                      ),
                       tooltip: 'Activité de tes abonnements',
                       onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                              builder: (_) => const EcranActivite())),
+                        MaterialPageRoute(
+                          builder: (_) => const EcranActivite(),
+                        ),
+                      ),
                     ),
                     const ClocheNotifications(),
                   ],
@@ -319,16 +338,18 @@ class _EcranAccueilState extends State<EcranAccueil>
                 const SizedBox(height: 16),
                 if (entrees.isEmpty)
                   const _CarteVide(
-                      texte:
-                          'Rien à suivre pour l’instant.\nPioche une idée dans les tendances ci-dessous 👇')
+                    texte:
+                        'Rien à suivre pour l’instant.\nPioche une idée dans les tendances ci-dessous 👇',
+                  )
                 else
                   for (final entree in entrees) ...[
                     _CarteEpisode(
-                        entree: entree,
-                        progression: _progression(entree),
-                        vu: _marques.contains(entree.episode.idEpisode),
-                        surVu: () => _marquerVu(entree),
-                        surOuvrir: () => _ouvrirSerie(entree)),
+                      entree: entree,
+                      progression: _progression(entree),
+                      vu: _marques.contains(entree.episode.idEpisode),
+                      surVu: () => _marquerVu(entree),
+                      surOuvrir: () => _ouvrirSerie(entree),
+                    ),
                     const SizedBox(height: 12),
                   ],
                 // Suggestions perso. « Reprendre une série » répétait ici
@@ -345,13 +366,17 @@ class _EcranAccueilState extends State<EcranAccueil>
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _EnteteSection(
-                              titre: 'Tu pourrais aimer',
-                              sousTitre: 'D’après ce que tu suis et ce que tu as vu',
-                              surVoirTout: () => _voirListe(
-                                  'Tu pourrais aimer', suggestions)),
+                            titre: 'Tu pourrais aimer',
+                            sousTitre:
+                                'D’après ce que tu suis et ce que tu as vu',
+                            surVoirTout: () =>
+                                _voirListe('Tu pourrais aimer', suggestions),
+                          ),
                           const SizedBox(height: 14),
                           RangeeResultats(
-                              resultats: suggestions, surOuvrir: _ouvrirResultat),
+                            resultats: suggestions,
+                            surOuvrir: _ouvrirResultat,
+                          ),
                         ],
                       ),
                     );
@@ -367,33 +392,40 @@ class _EcranAccueilState extends State<EcranAccueil>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _EnteteSection(
-                            titre: 'Tendances cette semaine',
-                            sousTitre: 'Ce que tout le monde regarde',
-                            surVoirTout: tendances.isEmpty
-                                ? null
-                                : () => ouvrirListe(context,
-                                    'Tendances cette semaine', '/search/tendances')),
+                          titre: 'Tendances cette semaine',
+                          sousTitre: 'Ce que tout le monde regarde',
+                          surVoirTout: tendances.isEmpty
+                              ? null
+                              : () => ouvrirListe(
+                                  context,
+                                  'Tendances cette semaine',
+                                  '/search/tendances',
+                                ),
+                        ),
                         const SizedBox(height: 14),
                         if (tendancesInstantane.connectionState ==
                             ConnectionState.waiting)
                           const SizedBox(
-                              height: 120,
-                              child:
-                                  Center(child: CircularProgressIndicator()))
+                            height: 120,
+                            child: Center(child: CircularProgressIndicator()),
+                          )
                         else if (tendances.isEmpty)
-                          Text('Tendances indisponibles.',
-                              style: typo.bodySmall,
-                              textAlign: TextAlign.center)
+                          Text(
+                            'Tendances indisponibles.',
+                            style: typo.bodySmall,
+                            textAlign: TextAlign.center,
+                          )
                         else ...[
                           // la tendance n°1 en pleine largeur, le reste en rangée
                           _CarteHero(
-                              resultat: tendances.first,
-                              surOuvrir: () =>
-                                  _ouvrirResultat(tendances.first)),
+                            resultat: tendances.first,
+                            surOuvrir: () => _ouvrirResultat(tendances.first),
+                          ),
                           const SizedBox(height: 14),
                           RangeeResultats(
-                              resultats: tendances.skip(1).toList(),
-                              surOuvrir: _ouvrirResultat),
+                            resultats: tendances.skip(1).toList(),
+                            surOuvrir: _ouvrirResultat,
+                          ),
                         ],
                       ],
                     );
@@ -403,52 +435,89 @@ class _EcranAccueilState extends State<EcranAccueil>
                 RangeePlateformes(
                   surOuvrir: _ouvrirResultat,
                   entete: (titre, sousTitre, surVoirTout) => _EnteteSection(
-                      titre: titre, sousTitre: sousTitre, surVoirTout: surVoirTout),
+                    titre: titre,
+                    sousTitre: sousTitre,
+                    surVoirTout: surVoirTout,
+                  ),
                 ),
                 const SizedBox(height: 24),
                 _EnteteSection(
-                    titre: 'Séries à l’antenne',
-                    sousTitre: 'De nouveaux épisodes cette semaine',
-                    surVoirTout: () => ouvrirListe(context, 'Séries à l’antenne',
-                        '/search/nouveautes', {'type': 'serie'})),
+                  titre: 'Séries à l’antenne',
+                  sousTitre: 'De nouveaux épisodes cette semaine',
+                  surVoirTout: () => ouvrirListe(
+                    context,
+                    'Séries à l’antenne',
+                    '/search/nouveautes',
+                    {'type': 'serie'},
+                  ),
+                ),
                 const SizedBox(height: 14),
                 CarrouselResultats(
-                    resultats: _seriesALAntenne, surOuvrir: _ouvrirResultat),
+                  resultats: _seriesALAntenne,
+                  surOuvrir: _ouvrirResultat,
+                ),
                 const SizedBox(height: 24),
                 _EnteteSection(
-                    titre: 'Films à l’affiche',
-                    sousTitre: 'En salles en ce moment',
-                    surVoirTout: () => ouvrirListe(context, 'Films à l’affiche',
-                        '/search/nouveautes', {'type': 'film'})),
+                  titre: 'Films à l’affiche',
+                  sousTitre: 'En salles en ce moment',
+                  surVoirTout: () => ouvrirListe(
+                    context,
+                    'Films à l’affiche',
+                    '/search/nouveautes',
+                    {'type': 'film'},
+                  ),
+                ),
                 const SizedBox(height: 14),
                 CarrouselResultats(
-                    resultats: _filmsALAffiche, surOuvrir: _ouvrirResultat),
+                  resultats: _filmsALAffiche,
+                  surOuvrir: _ouvrirResultat,
+                ),
                 const SizedBox(height: 24),
                 _EnteteSection(
-                    titre: 'Bientôt en salles',
-                    sousTitre: 'Les prochaines sorties en France',
-                    surVoirTout: () => ouvrirListe(
-                        context, 'Bientôt en salles', '/search/bientot')),
-                const SizedBox(height: 14),
-                CarrouselResultats(resultats: _bientot, surOuvrir: _ouvrirResultat),
-                const SizedBox(height: 24),
-                _EnteteSection(
-                    titre: 'Les mieux notés',
-                    sousTitre: 'Séries et films incontournables',
-                    surVoirTout: () => ouvrirListe(
-                        context, 'Les mieux notés', '/search/mieux-notes')),
+                  titre: 'Bientôt en salles',
+                  sousTitre: 'Les prochaines sorties en France',
+                  surVoirTout: () => ouvrirListe(
+                    context,
+                    'Bientôt en salles',
+                    '/search/bientot',
+                  ),
+                ),
                 const SizedBox(height: 14),
                 CarrouselResultats(
-                    resultats: _mieuxNotes, surOuvrir: _ouvrirResultat),
+                  resultats: _bientot,
+                  surOuvrir: _ouvrirResultat,
+                ),
                 const SizedBox(height: 24),
                 _EnteteSection(
-                    titre: 'Animation et animés',
-                    sousTitre: 'Dessins animés, films d’animation et animés',
-                    surVoirTout: () => ouvrirListe(context, 'Animation et animés',
-                        '/search/genre', {'genre': 'animation'})),
+                  titre: 'Les mieux notés',
+                  sousTitre: 'Séries et films incontournables',
+                  surVoirTout: () => ouvrirListe(
+                    context,
+                    'Les mieux notés',
+                    '/search/mieux-notes',
+                  ),
+                ),
                 const SizedBox(height: 14),
                 CarrouselResultats(
-                    resultats: _animation, surOuvrir: _ouvrirResultat),
+                  resultats: _mieuxNotes,
+                  surOuvrir: _ouvrirResultat,
+                ),
+                const SizedBox(height: 24),
+                _EnteteSection(
+                  titre: 'Animation et animés',
+                  sousTitre: 'Dessins animés, films d’animation et animés',
+                  surVoirTout: () => ouvrirListe(
+                    context,
+                    'Animation et animés',
+                    '/search/genre',
+                    {'genre': 'animation'},
+                  ),
+                ),
+                const SizedBox(height: 14),
+                CarrouselResultats(
+                  resultats: _animation,
+                  surOuvrir: _ouvrirResultat,
+                ),
               ],
             );
           },
@@ -459,9 +528,12 @@ class _EcranAccueilState extends State<EcranAccueil>
 
   void _ouvrirSerie(AccueilEntree entree) {
     Navigator.of(context)
-        .push(MaterialPageRoute(
+        .push(
+          MaterialPageRoute(
             builder: (_) =>
-                EcranFicheSerie(referenceTmdb: entree.serie.referenceTmdb)))
+                EcranFicheSerie(referenceTmdb: entree.serie.referenceTmdb),
+          ),
+        )
         .then((_) => _rafraichir());
   }
 
@@ -470,9 +542,14 @@ class _EcranAccueilState extends State<EcranAccueil>
   }
 
   void _voirListe(String titre, List<ResultatRecherche> resultats) {
-    Navigator.of(context).push(MaterialPageRoute(
+    Navigator.of(context).push(
+      MaterialPageRoute(
         builder: (_) => EcranListeResultats(
-            titre: titre, resultats: Future.value(resultats))));
+          titre: titre,
+          resultats: Future.value(resultats),
+        ),
+      ),
+    );
   }
 }
 
@@ -482,8 +559,11 @@ class _EnteteSection extends StatelessWidget {
   final String sousTitre;
   final VoidCallback? surVoirTout;
 
-  const _EnteteSection(
-      {required this.titre, required this.sousTitre, this.surVoirTout});
+  const _EnteteSection({
+    required this.titre,
+    required this.sousTitre,
+    this.surVoirTout,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -535,11 +615,12 @@ class _CarteHero extends StatelessWidget {
           children: [
             LayoutBuilder(
               builder: (_, contraintes) => AfficheTmdb(
-                  chemin: resultat.imageDeFond ?? resultat.affiche,
-                  largeur: contraintes.maxWidth,
-                  hauteur: contraintes.maxHeight,
-                  rayon: 16,
-                  largeurTmdb: 780),
+                chemin: resultat.imageDeFond ?? resultat.affiche,
+                largeur: contraintes.maxWidth,
+                hauteur: contraintes.maxHeight,
+                rayon: 16,
+                largeurTmdb: 780,
+              ),
             ),
             // dégradé de lisibilité vers le bas de la carte
             DecoratedBox(
@@ -566,22 +647,26 @@ class _CarteHero extends StatelessWidget {
                   Row(
                     children: [
                       _Pastille(
-                          texte: resultat.type == 'serie' ? 'SÉRIE' : 'FILM',
-                          couleur: CouleursSW.accent),
+                        texte: resultat.type == 'serie' ? 'SÉRIE' : 'FILM',
+                        couleur: CouleursSW.accent,
+                      ),
                       if (resultat.noteMoyenne != null) ...[
                         const SizedBox(width: 8),
                         _Pastille(
-                            texte:
-                                '★ ${resultat.noteMoyenne!.toStringAsFixed(1)}',
-                            couleur: CouleursSW.accentSecondaire),
+                          texte:
+                              '★ ${resultat.noteMoyenne!.toStringAsFixed(1)}',
+                          couleur: CouleursSW.accentSecondaire,
+                        ),
                       ],
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text(resultat.titre,
-                      style: typo.titleLarge,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis),
+                  Text(
+                    resultat.titre,
+                    style: typo.titleLarge,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ),
@@ -606,18 +691,22 @@ class _Pastille extends StatelessWidget {
         color: couleur.withValues(alpha: .22),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(texte,
-          style: TextStyle(
-              color: couleur,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: .8)),
+      child: Text(
+        texte,
+        style: TextStyle(
+          color: couleur,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          letterSpacing: .8,
+        ),
+      ),
     );
   }
 }
 
 class _CarteEpisode extends StatelessWidget {
   final AccueilEntree entree;
+
   /// null tant que la progression n'est pas connue.
   final ({int vus, int total})? progression;
   final VoidCallback surVu;
@@ -627,12 +716,13 @@ class _CarteEpisode extends StatelessWidget {
   /// place, cochée, plutôt que de disparaître puis revenir.
   final bool vu;
 
-  const _CarteEpisode(
-      {required this.entree,
-      required this.progression,
-      required this.vu,
-      required this.surVu,
-      required this.surOuvrir});
+  const _CarteEpisode({
+    required this.entree,
+    required this.progression,
+    required this.vu,
+    required this.surVu,
+    required this.surOuvrir,
+  });
 
   bool get _nouveau {
     final diffusion = entree.episode.dateDiffusion;
@@ -654,10 +744,11 @@ class _CarteEpisode extends StatelessWidget {
           child: Row(
             children: [
               AfficheTmdb(
-                  chemin: episode.vignette ?? entree.serie.affiche,
-                  largeur: 88,
-                  hauteur: 56,
-                  largeurTmdb: 300),
+                chemin: episode.vignette ?? entree.serie.affiche,
+                largeur: 88,
+                hauteur: 56,
+                largeurTmdb: 300,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -666,26 +757,31 @@ class _CarteEpisode extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                            child: Text(entree.serie.titre,
-                                style: typo.titleMedium,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis)),
+                          child: Text(
+                            entree.serie.titre,
+                            style: typo.titleMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                         if (_nouveau) ...[
                           const SizedBox(width: 8),
                           const _Pastille(
-                              texte: 'NOUVEAU',
-                              couleur: CouleursSW.accentSecondaire),
+                            texte: 'NOUVEAU',
+                            couleur: CouleursSW.accentSecondaire,
+                          ),
                         ],
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
-                        episode.titre == null
-                            ? episode.code
-                            : '${episode.code} · ${episode.titre}',
-                        style: typo.bodySmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
+                      episode.titre == null
+                          ? episode.code
+                          : '${episode.code} · ${episode.titre}',
+                      style: typo.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     const SizedBox(height: 8),
                     _BarreProgression(progression: progression),
                   ],
@@ -734,9 +830,7 @@ class _BoutonVu extends StatelessWidget {
     // validé : pastille pleine, coche blanche. Le retour est immédiat, sans
     // faire disparaître la carte — la liste rechargée y posera l'épisode suivant.
     return Material(
-      color: vu
-          ? CouleursSW.succes
-          : CouleursSW.succes.withValues(alpha: .15),
+      color: vu ? CouleursSW.succes : CouleursSW.succes.withValues(alpha: .15),
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -744,8 +838,11 @@ class _BoutonVu extends StatelessWidget {
         child: SizedBox(
           width: 36,
           height: 36,
-          child: Icon(vu ? Icons.check_rounded : Icons.check,
-              color: vu ? Colors.white : CouleursSW.succes, size: 20),
+          child: Icon(
+            vu ? Icons.check_rounded : Icons.check,
+            color: vu ? Colors.white : CouleursSW.succes,
+            size: 20,
+          ),
         ),
       ),
     );
@@ -761,9 +858,11 @@ class _CarteVide extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Text(texte,
-            style: Theme.of(context).textTheme.bodySmall,
-            textAlign: TextAlign.center),
+        child: Text(
+          texte,
+          style: Theme.of(context).textTheme.bodySmall,
+          textAlign: TextAlign.center,
+        ),
       ),
     );
   }
@@ -774,8 +873,11 @@ class _MessageCentre extends StatelessWidget {
   final String texte;
   final Future<void> Function()? surReessayer;
 
-  const _MessageCentre(
-      {required this.icone, required this.texte, this.surReessayer});
+  const _MessageCentre({
+    required this.icone,
+    required this.texte,
+    this.surReessayer,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -786,15 +888,19 @@ class _MessageCentre extends StatelessWidget {
         const SizedBox(height: 120),
         Icon(icone, size: 48, color: CouleursSW.texteSecondaire),
         const SizedBox(height: 16),
-        Text(texte,
-            style: Theme.of(context).textTheme.bodySmall,
-            textAlign: TextAlign.center),
+        Text(
+          texte,
+          style: Theme.of(context).textTheme.bodySmall,
+          textAlign: TextAlign.center,
+        ),
         if (surReessayer != null) ...[
           const SizedBox(height: 16),
           Center(
-              child: TextButton(
-                  onPressed: () => surReessayer!(),
-                  child: const Text('Réessayer'))),
+            child: TextButton(
+              onPressed: () => surReessayer!(),
+              child: const Text('Réessayer'),
+            ),
+          ),
         ],
       ],
     );

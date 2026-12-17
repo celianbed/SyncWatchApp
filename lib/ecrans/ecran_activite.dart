@@ -31,7 +31,7 @@ class _EcranActiviteState extends State<EcranActivite> {
 
   Future<void> _rafraichir() async {
     final futur = _charger();
-    setState(() => _fil = futur);
+    setState(() { _fil = futur; });
     await futur;
   }
 

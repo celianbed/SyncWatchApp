@@ -41,7 +41,7 @@ class _EcranRechercheState extends State<EcranRecherche> {
         builder: (_) => EcranCollection(idCollection: c.idCollection)));
     // une collection signalée ne doit plus apparaître ici
     if (mounted && api.revision.value != avant) {
-      setState(() => _populaires = _chargerPopulaires());
+      setState(() { _populaires = _chargerPopulaires(); });
     }
   }
 
