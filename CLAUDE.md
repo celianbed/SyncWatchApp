@@ -57,8 +57,9 @@ Ne pas retirer sans en parler :
 - la suppression du compte depuis l'app : règle 5.1.1 (v) ;
 - Sign in with Apple, tant que la connexion Google existe.
 
-Comptes pour les examinateurs Apple : `review@syncwatch.app` (pseudo `demo`) et
-`compte_demo2`. Le second est à supprimer une fois la validation obtenue.
+Compte pour les examinateurs Apple : `review@syncwatch.app` (pseudo `demo`). À
+garder : Apple s'en sert à chaque nouvelle version. (`compte_demo2`, second
+compte de la première revue, a été supprimé le 17/12/2026.)
 
 ## Façon de travailler
 
