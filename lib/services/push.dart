@@ -6,8 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
 import '../api/client_api.dart';
-import '../ecrans/ecran_fiche_film.dart';
-import '../ecrans/ecran_fiche_serie.dart';
+import '../widgets/notifications.dart';
 
 /// Navigateur racine : permet d'ouvrir une fiche depuis un tap sur une notification.
 final navigatorKey = GlobalKey<NavigatorState>();
@@ -58,8 +57,10 @@ abstract final class Push {
         // l'app enverront encore des jetons) : pas dans une montée de version.
         // ignore: deprecated_member_use
         messaging.onTokenRefresh.listen(_enregistrer);
-        // tap sur la notif → ouvre la fiche (app en fond, puis app à froid)
+        // tap sur la notif → ouvre sa cible (app en fond, puis app à froid)
         FirebaseMessaging.onMessageOpenedApp.listen(_ouvrir);
+        // reçue app ouverte : la pastille de la cloche doit la compter
+        FirebaseMessaging.onMessage.listen((_) => actualiserNonLues());
       }
 
       final jeton = await _jetonFcm(messaging);
@@ -138,12 +139,25 @@ abstract final class Push {
     }
   }
 
-  static void _ouvrir(RemoteMessage message) {
-    final ref = int.tryParse(message.data['reference_tmdb'] ?? '');
-    if (ref == null) return;
-    navigatorKey.currentState?.push(MaterialPageRoute(
-        builder: (_) => message.data['cible'] == 'film'
-            ? EcranFicheFilm(referenceTmdb: ref)
-            : EcranFicheSerie(referenceTmdb: ref)));
+  static void _ouvrir(RemoteMessage message) => ouvrirDepuisPush(message.data);
+
+  /// Tap sur un push : la notification devient lue, puis sa cible s'ouvre.
+  /// Seuls les push de diffusion et de recommandation (`reference_tmdb`)
+  /// ouvraient quelque chose ; un push d'abonnement ne menait nulle part, et
+  /// aucun ne marquait sa notification lue : la pastille la comptait encore.
+  @visibleForTesting
+  static void ouvrirDepuisPush(Map<String, dynamic> donnees) {
+    int? entier(String cle) => int.tryParse('${donnees[cle] ?? ''}');
+    final idNotification = entier('id_notification');
+    if (idNotification != null) marquerNotificationLue(idNotification);
+    final ecran = ecranDeNotification(
+        cible: donnees['cible'] as String?,
+        referenceTmdb: entier('reference_tmdb'),
+        idCollection: entier('id_collection'),
+        idActeur: entier('id_acteur'));
+    if (ecran != null) {
+      navigatorKey.currentState
+          ?.push(MaterialPageRoute(builder: (_) => ecran));
+    }
   }
 }

@@ -17,8 +17,9 @@ const _ref = 1399;
 class ApiSuivi {
   Map<String, Object?>? suivi; // null : série non suivie
   final ecritures = <String>[];
+  final List<Object> saisons;
 
-  ApiSuivi({this.suivi});
+  ApiSuivi({this.suivi, this.saisons = const []});
 
   http.Client get client => MockClient((requete) async {
         final chemin = requete.url.path;
@@ -54,7 +55,15 @@ class ApiSuivi {
           corps = suivi;
         } else if (chemin == '/series/$_ref/saisons') {
           if (suivi == null) return http.Response('{"detail":"absent"}', 404);
-          corps = <Object>[];
+          corps = saisons;
+        } else if (chemin.startsWith('/episodes/') && requete.method == 'POST') {
+          ecritures.add('POST $chemin');
+          // comme l'API : cocher un épisode commence une série « à voir »
+          if (suivi?['statut_suivi'] == 'a_voir') {
+            suivi = {...suivi!, 'statut_suivi': 'en_cours'};
+          }
+          corps = {'id_episode': 11, 'nombre_revisionnage': 0,
+                   'date_visionnage': '2026-12-17T20:00:00'};
         } else if (chemin == '/series/$_ref/plateformes') {
           corps = {'lien': null, 'abonnement': <Object>[], 'gratuit': <Object>[],
                    'location': <Object>[], 'achat': <Object>[]};
@@ -131,5 +140,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(faux.ecritures, contains('PATCH {"favori":false}'));
     expect(faux.suivi!['favori'], isFalse);
+  });
+
+  testWidgets('cocher un épisode d\'une série « à voir » la passe en cours',
+      (tester) async {
+    final faux = ApiSuivi(
+        suivi: {'statut_suivi': 'a_voir', 'favori': false},
+        saisons: [
+          {
+            'id_saison': 1, 'num_saison': 1, 'titre': null,
+            'episodes': [
+              {'id_episode': 11, 'num_episode': 1, 'titre': 'Pilote',
+               'duree': 60, 'date_diffusion': '2011-04-17', 'vignette': null,
+               'vu': false},
+            ],
+          },
+        ]);
+    api = ClientApi(client: faux.client);
+    await ouvrirFiche(tester);
+    expect(find.text('Suivie · À voir'), findsOneWidget);
+
+    await tester.tap(find.text('Saison 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.check_circle_outline));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(faux.ecritures, contains('POST /episodes/11/vu'));
+
+    Navigator.of(tester.element(find.text('Pilote'))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Suivie · En cours'), findsOneWidget);
   });
 }

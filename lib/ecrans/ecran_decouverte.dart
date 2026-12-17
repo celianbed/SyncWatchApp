@@ -247,7 +247,10 @@ class _EcranDecouverteState extends State<EcranDecouverte>
     setState(() => _ajoutes.add(cle)); // optimiste : le bouton bascule tout de suite
     try {
       await api.post(chemin);
-      _message(e.estSerie ? 'Ajoutée à tes séries' : 'Ajouté à ta liste à voir');
+      // sans statut, l'API range série comme film dans « À voir »
+      _message(e.estSerie
+          ? 'Ajoutée à ta liste « À voir »'
+          : 'Ajouté à ta liste « À voir »');
     } on ExceptionApi catch (ex) {
       if (!mounted) return;
       if (ex.code == 409) {

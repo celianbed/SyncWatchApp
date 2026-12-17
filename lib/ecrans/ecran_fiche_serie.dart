@@ -207,6 +207,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
         _snack('$libelle retiré des épisodes vus');
       } else {
         await api.post('/episodes/${episode.idEpisode}/vu');
+        _commencee();
         _snack('$libelle marqué vu ✓');
       }
     } on ExceptionApi catch (e) {
@@ -239,6 +240,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
         _snack('Saison ${saison.numSaison} retirée des vus');
       } else {
         await api.post('/saisons/${saison.idSaison}/vu');
+        _commencee();
         _snack('Saison ${saison.numSaison} marquée vue ✓');
       }
     } on ExceptionApi catch (e) {
@@ -252,6 +254,15 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
       aussi?.call();
       _snack(e.message);
     }
+  }
+
+  /// Même règle que l'API : une série « à voir » dont on coche un épisode
+  /// passe en cours. Sans ce reflet, la fiche affichait encore « À voir ».
+  void _commencee() {
+    final suivi = _suivi;
+    if (suivi == null || suivi.statutSuivi != 'a_voir' || !mounted) return;
+    setState(() => _suivi = SuiviPublic.depuisJson(
+        {'statut_suivi': 'en_cours', 'favori': suivi.favori}));
   }
 
   void _snack(String message) {

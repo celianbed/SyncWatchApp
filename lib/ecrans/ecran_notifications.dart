@@ -7,9 +7,7 @@ import '../widgets/squelette.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
 import '../util/format.dart';
-import 'ecran_fiche_film.dart';
-import 'ecran_fiche_serie.dart';
-import 'ecran_profil_public.dart';
+import '../widgets/notifications.dart';
 
 class EcranNotifications extends StatefulWidget {
   const EcranNotifications({super.key});
@@ -44,36 +42,58 @@ class _EcranNotificationsState extends State<EcranNotifications> {
   Future<void> _marquerLue(NotificationPublique notification) async {
     if (notification.lue) return;
     setState(() => notification.lue = true); // optimiste
+    if (nonLues.value > 0) nonLues.value--;
     try {
       await api.patch('/notifications/${notification.idNotification}/lue');
     } on ExceptionApi {
       if (mounted) setState(() => notification.lue = false);
+      actualiserNonLues();
     }
   }
 
-  /// Tap : marque lu et ouvre la fiche liée (série/film), sinon le profil de
-  /// l'acteur pour une notif sociale (abonnement).
+  /// Tap : marque lu et ouvre ce que la notification désigne (collection,
+  /// fiche, ou profil de la personne à l'origine).
   void _ouvrir(NotificationPublique notification) {
     _marquerLue(notification); // en arrière-plan (optimiste)
-    final ref = notification.referenceTmdb;
-    if (ref != null) {
-      Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => notification.cible == 'film'
-              ? EcranFicheFilm(referenceTmdb: ref)
-              : EcranFicheSerie(referenceTmdb: ref)));
-      return;
-    }
-    final acteur = notification.idActeur;
-    if (acteur != null) {
-      Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => EcranProfilPublic(idUtilisateur: acteur)));
+    final ecran = ecranDeNotification(
+        cible: notification.cible,
+        referenceTmdb: notification.referenceTmdb,
+        idCollection: notification.idCollection,
+        idActeur: notification.idActeur);
+    if (ecran != null) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ecran));
     }
   }
 
+  /// Une seule requête : un PATCH par notification coûtait autant
+  /// d'allers-retours que de non lues.
   Future<void> _toutMarquerLu() async {
-    final nonLues = _notifications?.where((n) => !n.lue).toList() ?? [];
-    for (final notification in nonLues) {
-      await _marquerLue(notification);
+    final aMarquer = _notifications?.where((n) => !n.lue).toList() ?? [];
+    if (aMarquer.isEmpty) return;
+    setState(() {
+      for (final n in aMarquer) {
+        n.lue = true;
+      }
+    });
+    // seulement ce qui est affiché : une notification arrivée entre-temps
+    // n'a pas été vue (les ids croissent avec le temps)
+    final jusqua = aMarquer
+        .map((n) => n.idNotification)
+        .reduce((a, b) => a > b ? a : b);
+    nonLues.value = 0;
+    try {
+      await api.post('/notifications/lues?jusqua=$jusqua');
+    } on ExceptionApi catch (e) {
+      if (mounted) {
+        setState(() {
+          for (final n in aMarquer) {
+            n.lue = false;
+          }
+        });
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+      actualiserNonLues();
     }
   }
 
@@ -151,12 +171,8 @@ class _CarteNotification extends StatelessWidget {
                   color: CouleursSW.accent.withValues(alpha: .15),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                    notification.idFilm != null
-                        ? Icons.movie_outlined
-                        : Icons.live_tv_outlined,
-                    color: CouleursSW.accent,
-                    size: 20),
+                child: Icon(iconeNotification(notification),
+                    color: CouleursSW.accent, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -193,3 +209,14 @@ class _CarteNotification extends StatelessWidget {
     );
   }
 }
+
+/// L'icône d'une notification, selon ce qu'elle annonce.
+IconData iconeNotification(NotificationPublique notification) =>
+    switch (notification.type) {
+      'abonnement' => Icons.person_add_alt_1_outlined,
+      'like_collection' => Icons.favorite_border,
+      'recommandation' => Icons.recommend_outlined,
+      _ => notification.idFilm != null || notification.cible == 'film'
+          ? Icons.movie_outlined
+          : Icons.live_tv_outlined,
+    };

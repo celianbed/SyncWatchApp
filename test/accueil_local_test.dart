@@ -76,6 +76,8 @@ class ApiAccueil {
               ],
             }
           ];
+        } else if (chemin == '/notifications/nombre-non-lues') {
+          corps = {'nombre': 0}; // pastille de la cloche
         } else {
           corps = <Object>[]; // tendances, nouveautés
         }

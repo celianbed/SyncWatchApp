@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../util/avatars.dart';
 import '../util/validation.dart';
 import '../widgets/collections.dart';
+import '../widgets/notifications.dart';
 import '../widgets/rangee_resultats.dart';
 import 'ecran_blocages.dart';
 import 'ecran_collection.dart';
@@ -54,7 +55,7 @@ class _EcranProfilState extends State<EcranProfil>
   late Future<List<ResultatRecherche>> _filmsVus;
   late Future<List<ResultatRecherche>> _aVoir;
   late Future<List<CollectionResume>> _collections;
-  late Future<int> _nonLues;
+  late Future<List<CollectionResume>> _aimees;
   Future<ProfilPublic>? _communaute; // compteurs abonnés/abonnements
 
   @override
@@ -69,7 +70,12 @@ class _EcranProfilState extends State<EcranProfil>
     _filmsVus = _chargerListe('/utilisateurs/moi/films-vus');
     _aVoir = _chargerListe('/utilisateurs/moi/a-voir');
     _collections = chargerCollections('/collections/moi');
-    _nonLues = _chargerNonLues();
+    // rangée facultative, souvent hors écran : sans widget pour écouter sa
+    // Future, un échec remontait en erreur non gérée. Échec = rangée absente.
+    _aimees = chargerCollections('/collections/aimees')
+        .catchError((Object _) => <CollectionResume>[],
+            test: (e) => e is ExceptionApi);
+    actualiserNonLues();
     final id = context.read<Session>().utilisateur?.id;
     if (id != null) _communaute = _chargerCommunaute(id);
   }
@@ -81,12 +87,6 @@ class _EcranProfilState extends State<EcranProfil>
   Future<StatsGlobales> _chargerStats() async =>
       StatsGlobales.depuisJson(await api.get('/stats') as Map<String, dynamic>);
 
-  Future<int> _chargerNonLues() async {
-    // route dédiée : compter en récupérant la liste la rendrait impossible à borner
-    final donnees = await api.get('/notifications/nombre-non-lues');
-    return (donnees as Map<String, dynamic>)['nombre'] as int;
-  }
-
   Future<List<ResultatRecherche>> _chargerListe(String chemin) async {
     final donnees = await api.get(chemin) as List;
     return [
@@ -97,7 +97,8 @@ class _EcranProfilState extends State<EcranProfil>
 
   Future<void> _rafraichir() async {
     setState(_charger);
-    await Future.wait([_stats, _favoris, _filmsVus, _aVoir, _collections]);
+    await Future.wait(
+        [_stats, _favoris, _filmsVus, _aVoir, _collections, _aimees]);
   }
 
   @override
@@ -177,6 +178,17 @@ class _EcranProfilState extends State<EcranProfil>
                 ),
               ),
             ),
+            // celles des autres que j'aime : la rangée n'apparaît qu'une
+            // fois chargée et non vide (pas de `vide`)
+            RangeeCollections(
+              collections: _aimees,
+              surOuvrir: (c) => _ouvrirCollection(c.idCollection),
+              afficherAuteur: true,
+              entete: const Padding(
+                padding: EdgeInsets.only(top: 28, bottom: 12),
+                child: _TitreSection(titre: 'Collections que j’aime'),
+              ),
+            ),
             const SizedBox(height: 28),
             // Séries et films mis de côté depuis leur fiche : sans cette
             // section, le bouton « À voir plus tard » écrivait dans le vide.
@@ -213,10 +225,9 @@ class _EcranProfilState extends State<EcranProfil>
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        FutureBuilder<int>(
-                          future: _nonLues,
-                          builder: (context, snap) {
-                            final n = snap.data ?? 0;
+                        ValueListenableBuilder<int>(
+                          valueListenable: nonLues,
+                          builder: (context, n, _) {
                             if (n == 0) return const SizedBox.shrink();
                             return Container(
                               margin: const EdgeInsets.only(right: 8),
@@ -226,7 +237,7 @@ class _EcranProfilState extends State<EcranProfil>
                                 color: CouleursSW.accent,
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Text(n > 9 ? '9+' : '$n',
+                              child: Text(libellePastille(n),
                                   style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 12,
@@ -242,9 +253,7 @@ class _EcranProfilState extends State<EcranProfil>
                       await Navigator.of(context).push(MaterialPageRoute(
                           builder: (_) => const EcranNotifications()));
                       // au retour, le nombre de non lues a pu changer
-                      if (mounted) {
-                        setState(() => _nonLues = _chargerNonLues());
-                      }
+                      actualiserNonLues();
                     },
                   ),
                   const Divider(height: 1),

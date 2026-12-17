@@ -152,7 +152,9 @@ class ClientApi {
   /// ferait recharger l'accueil au démarrage, juste après son premier
   /// chargement : l'enregistrement du jeton de notification part à la
   /// connexion, et n'a aucun rapport avec le contenu.
-  static const _sansEffetVisible = ['/appareils', '/auth/'];
+  // marquer une notification lue ne change que la pastille, qui a son propre
+  // compteur (widgets/notifications.dart) : pas de quoi recharger les onglets
+  static const _sansEffetVisible = ['/appareils', '/auth/', '/notifications/'];
 
   Future<dynamic> _ecrire(String chemin,
       Future<http.Response> Function() requete) async {
