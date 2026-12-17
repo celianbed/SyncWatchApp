@@ -17,9 +17,10 @@ const _ref = 693134;
 class ApiFilm {
   bool dansAVoir;
   bool dejaVu;
+  bool favori;
   final appels = <String>[];
 
-  ApiFilm({this.dansAVoir = false, this.dejaVu = false});
+  ApiFilm({this.dansAVoir = false, this.dejaVu = false, this.favori = false});
 
   http.Client get client => MockClient((requete) async {
         final chemin = requete.url.path;
@@ -49,12 +50,17 @@ class ApiFilm {
               'deja_vu': dejaVu,
               'nombre_visionnages': dejaVu ? 1 : 0,
               'dans_a_voir': dansAVoir,
+              'favori': favori,
             };
           }
         } else if (chemin == '/films/$_ref/suivre') {
           dansAVoir = requete.method == 'POST';
           if (requete.method == 'DELETE') return http.Response('', 204);
           corps = {'id_film': 1, 'statut': 'a_voir', 'favori': false};
+        } else if (chemin == '/films/$_ref/favori') {
+          favori = requete.method == 'PUT';
+          if (requete.method == 'DELETE') return http.Response('', 204);
+          corps = {'id_film': 1, 'statut': 'vu', 'favori': true};
         } else if (chemin.endsWith('/similaires')) {
           corps = <Object>[];
         } else if (chemin.endsWith('/plateformes')) {
@@ -125,5 +131,35 @@ void main() {
 
     expect(retirer, findsNothing, reason: 'un film vu n\'est plus « à voir »');
     expect(ajouter, findsOneWidget);
+  });
+
+  // Non-régression : aucun bouton ne mettait un film en favori, et la section
+  // « Favoris » du profil restait vide.
+  testWidgets('le cœur met le film en favori', (tester) async {
+    final faux = ApiFilm();
+    api = ClientApi(client: faux.client);
+    await ouvrirFiche(tester);
+
+    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    await tester.tap(find.byTooltip('Ajouter aux favoris'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(faux.appels, contains('PUT /films/$_ref/favori'));
+    expect(faux.favori, isTrue);
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
+  });
+
+  testWidgets('un favori le montre dès l\'ouverture et se retire',
+      (tester) async {
+    final faux = ApiFilm(favori: true);
+    api = ClientApi(client: faux.client);
+    await ouvrirFiche(tester);
+
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
+    await tester.tap(find.byTooltip('Retirer des favoris'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(faux.appels, contains('DELETE /films/$_ref/favori'));
+    expect(faux.favori, isFalse);
   });
 }

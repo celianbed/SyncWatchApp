@@ -178,8 +178,8 @@ class _EcranProfilState extends State<EcranProfil>
               ),
             ),
             const SizedBox(height: 28),
-            // Les films mis de côté depuis leur fiche : sans cette section, le
-            // bouton « À voir plus tard » écrivait dans le vide.
+            // Séries et films mis de côté depuis leur fiche : sans cette
+            // section, le bouton « À voir plus tard » écrivait dans le vide.
             _TitreSection(titre: 'À voir'),
             const SizedBox(height: 12),
             CarrouselResultats(

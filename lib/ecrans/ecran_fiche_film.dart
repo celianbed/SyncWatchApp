@@ -31,6 +31,9 @@ class _EcranFicheFilmState extends State<EcranFicheFilm> {
   bool _dejaVu = false; // état calculé côté API (présence dans visionner_film)
   int _nbVus = 0;
   bool _aVoirActif = false; // le film est-il en attente dans « À voir » ?
+  bool _favori = false;
+  // l'API ne met en favori qu'un film en cache : la fiche doit l'avoir chargé
+  bool _filmCharge = false;
   bool _bascule = false; // évite un double envoi si on tape deux fois vite
 
   @override
@@ -51,14 +54,32 @@ class _EcranFicheFilmState extends State<EcranFicheFilm> {
         _dejaVu = etat['deja_vu'] as bool;
         _nbVus = etat['nombre_visionnages'] as int;
         _aVoirActif = etat['dans_a_voir'] as bool? ?? false;
+        _favori = etat['favori'] as bool? ?? false;
       });
     } catch (_) {
       // silencieux : on garde l'état par défaut (non vu)
     }
   }
 
-  Future<FilmPublic> _charger() async => FilmPublic.depuisJson(
-      await api.get('/films/${widget.referenceTmdb}') as Map<String, dynamic>);
+  Future<FilmPublic> _charger() async {
+    final film = FilmPublic.depuisJson(
+        await api.get('/films/${widget.referenceTmdb}') as Map<String, dynamic>);
+    if (mounted) setState(() => _filmCharge = true);
+    return film;
+  }
+
+  Future<void> _basculerFavori() async {
+    final avant = _favori;
+    setState(() => _favori = !avant); // optimiste
+    try {
+      final chemin = '/films/${widget.referenceTmdb}/favori';
+      await (avant ? api.delete(chemin) : api.put(chemin));
+      _snack(avant ? 'Retiré de tes favoris' : 'Ajouté à tes favoris ♥');
+    } on ExceptionApi catch (e) {
+      if (mounted) setState(() => _favori = avant);
+      _snack(e.message);
+    }
+  }
 
   Future<PlateformesVisionnage> _chargerPlateformes() async =>
       PlateformesVisionnage.depuisJson(
@@ -140,6 +161,12 @@ class _EcranFicheFilmState extends State<EcranFicheFilm> {
     final typo = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(actions: [
+        IconButton(
+          icon: Icon(_favori ? Icons.favorite : Icons.favorite_border,
+              color: _favori ? CouleursSW.danger : null),
+          tooltip: _favori ? 'Retirer des favoris' : 'Ajouter aux favoris',
+          onPressed: _filmCharge ? _basculerFavori : null,
+        ),
         IconButton(
           icon: const Icon(Icons.playlist_add),
           tooltip: 'Ajouter à une collection',

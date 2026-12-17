@@ -129,15 +129,19 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
     }
   }
 
-  Future<void> _suivre() async {
+  /// [statut] : « en_cours » pour le bouton Suivre, « a_voir » pour la mettre
+  /// de côté sans l'avoir commencée.
+  Future<void> _suivre({String statut = 'en_cours'}) async {
     final avant = _suivi;
     // optimiste : le bouton passe à « suivi » immédiatement
     setState(() => _suivi = SuiviPublic.depuisJson(
-        const {'statut_suivi': 'en_cours', 'favori': false}));
+        {'statut_suivi': statut, 'favori': false}));
     try {
       await api.post('/series/${widget.referenceTmdb}/suivre',
-          corps: const {'statut_suivi': 'en_cours'});
-      _snack('Série suivie ✓');
+          corps: {'statut_suivi': statut});
+      _snack(statut == 'a_voir'
+          ? 'Ajoutée à ta liste « À voir »'
+          : 'Série suivie ✓');
       // suivre remplit le cache (saisons, épisodes) : on les charge en fond, sans spinner
       await _charger(silencieux: true);
     } on ExceptionApi catch (e) {
@@ -154,6 +158,23 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
       await api.patch('/series/${widget.referenceTmdb}/suivre',
           corps: {'statut_suivi': statut});
       _snack('Série marquée « ${libellesStatutSuivi[statut]} » ✓');
+    } on ExceptionApi catch (e) {
+      if (mounted) setState(() => _suivi = avant); // rollback
+      _snack(e.message);
+    }
+  }
+
+  /// Le favori n'existe que sur une série suivie : l'API le porte sur la
+  /// ligne de suivi.
+  Future<void> _basculerFavori() async {
+    final avant = _suivi;
+    if (avant == null) return;
+    setState(() => _suivi = SuiviPublic.depuisJson(
+        {'statut_suivi': avant.statutSuivi, 'favori': !avant.favori}));
+    try {
+      await api.patch('/series/${widget.referenceTmdb}/suivre',
+          corps: {'favori': !avant.favori});
+      _snack(avant.favori ? 'Retirée de tes favoris' : 'Ajoutée à tes favoris ♥');
     } on ExceptionApi catch (e) {
       if (mounted) setState(() => _suivi = avant); // rollback
       _snack(e.message);
@@ -286,6 +307,18 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
                   children: [
                     Expanded(
                         child: Text(serie.titre, style: typo.headlineMedium)),
+                    if (_suivi case final suivi?)
+                      IconButton(
+                        icon: Icon(
+                            suivi.favori ? Icons.favorite : Icons.favorite_border,
+                            color: suivi.favori
+                                ? CouleursSW.danger
+                                : CouleursSW.texteSecondaire),
+                        tooltip: suivi.favori
+                            ? 'Retirer des favoris'
+                            : 'Ajouter aux favoris',
+                        onPressed: _basculerFavori,
+                      ),
                     IconButton(
                       icon: const Icon(Icons.playlist_add,
                           color: CouleursSW.texteSecondaire),
@@ -380,10 +413,30 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
   Widget _boutonSuivi() {
     final suivi = _suivi;
     if (suivi == null) {
-      return ElevatedButton.icon(
-          onPressed: _suivre,
-          icon: const Icon(Icons.add, size: 20),
-          label: const Text('Suivre'));
+      // Deux entrées : la commencer, ou la mettre de côté. Sans la seconde,
+      // « À voir » n'existait que caché dans le menu d'une série déjà suivie.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ElevatedButton.icon(
+              onPressed: _suivre,
+              icon: const Icon(Icons.add, size: 20),
+              label: const Text('Suivre')),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => _suivre(statut: 'a_voir'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: CouleursSW.accent,
+              side: const BorderSide(color: CouleursSW.accent),
+              minimumSize: const Size.fromHeight(48),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
+            icon: const Icon(Icons.bookmark_add_outlined, size: 20),
+            label: const Text('À voir plus tard'),
+          ),
+        ],
+      );
     }
     return ElevatedButton.icon(
       onPressed: _menuSuivi,
