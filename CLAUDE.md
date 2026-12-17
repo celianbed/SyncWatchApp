@@ -67,6 +67,13 @@ Comptes pour les examinateurs Apple : `review@syncwatch.app` (pseudo `demo`) et
 - Avant de conclure qu'un bug vient d'un service externe (YouTube, TMDB),
   chercher la cause réelle dans l'app.
 
+## Audit de logique et d'architecture
+
+La skill `audit-archi` (lien vers celle de `../SyncWatchAPI`, qui couvre les
+deux projets) cherche les cas oubliés, les états désynchronisés entre écrans,
+les règles dupliquées entre l'app et l'API. Après la correction d'un bug,
+chercher les problèmes du même genre ailleurs, pas seulement le cas signalé.
+
 ## Agents du projet (`.claude/agents/`)
 
 - `relecteur-flutter` : relecture d'une branche ou d'un écran avant un build.
