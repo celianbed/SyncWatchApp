@@ -13,6 +13,7 @@ import 'ecrans/ecran_connexion.dart';
 import 'ecrans/ecran_onboarding.dart';
 import 'services/push.dart';
 import 'theme.dart';
+import 'util/langue.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +48,9 @@ class AppSyncWatch extends StatelessWidget {
       child: MaterialApp(
         title: 'SyncWatch',
         debugShowCheckedModeBanner: false,
+        locale: localeApp,
+        supportedLocales: localesPrisesEnCharge,
+        localizationsDelegates: deleguesLocalisation,
         navigatorKey: navigatorKey, // ouverture d'une fiche depuis une notif push
         theme: themeSyncWatch(),
         home: Consumer<Session>(

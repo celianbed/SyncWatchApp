@@ -2,13 +2,15 @@ name: syncwatch_mobile
 description: "Application mobile SyncWatch — suivi de séries et de films."
 publish_to: 'none'
 
-version: 1.1.0+13
+version: 1.1.0+14
 
 environment:
   sdk: ^3.11.5
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
 
   # État partagé (session, données d'écran)
