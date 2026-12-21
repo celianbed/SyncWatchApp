@@ -104,7 +104,7 @@ class _CarteAvisAmi extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                          'Avis masqué : ${avis.pseudo} est plus avancé que toi',
+                          'Avis masqué - ${avis.pseudo} est plus avancé que toi',
                           style: typo.bodySmall?.copyWith(
                               fontStyle: FontStyle.italic)),
                     ),
