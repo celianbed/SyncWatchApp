@@ -7,6 +7,7 @@ import '../widgets/squelette.dart';
 import '../util/rafraichissement.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
+import '../util/marges.dart';
 import '../util/format.dart';
 import '../widgets/affiche_tmdb.dart';
 import '../widgets/chargeur_async.dart';
@@ -80,6 +81,7 @@ class _EcranCalendrierState extends State<EcranCalendrier>
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
     return SafeArea(
+      bottom: false, // la liste défile sous la barre d'onglets flottante
       child: RefreshIndicator(
         onRefresh: _rafraichir,
         child: ChargeurAsync<List<CalendrierEntree>>(
@@ -89,7 +91,8 @@ class _EcranCalendrierState extends State<EcranCalendrier>
           enfant: (donnees) {
             final groupes = _parJour(donnees);
             return ListView(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+              padding: sousLaBarre(
+                  context, const EdgeInsets.fromLTRB(24, 16, 24, 24)),
               children: [
                 Text('Calendrier', style: typo.headlineMedium),
                 const SizedBox(height: 4),

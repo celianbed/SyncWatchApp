@@ -1,15 +1,18 @@
 // Recherche — deux modes : Titres (séries/films TMDB) et Utilisateurs (amis).
 import 'dart:async';
 
+import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 
 import '../api/client_api.dart';
 import '../widgets/squelette.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
+import '../util/marges.dart';
 import '../widgets/affiche_tmdb.dart';
 import '../widgets/collections.dart';
 import '../widgets/rangee_utilisateur.dart';
+import '../widgets/verre.dart';
 import 'ecran_collection.dart';
 import 'ecran_fiche_film.dart';
 import 'ecran_fiche_serie.dart';
@@ -110,6 +113,7 @@ class _EcranRechercheState extends State<EcranRecherche> {
     final typo = Theme.of(context).textTheme;
     final users = _mode == 'utilisateurs';
     return SafeArea(
+      bottom: false, // les résultats défilent sous la barre d'onglets flottante
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
         child: Column(
@@ -117,7 +121,16 @@ class _EcranRechercheState extends State<EcranRecherche> {
           children: [
             Text('Recherche', style: typo.headlineMedium),
             const SizedBox(height: 16),
-            Row(
+            // iOS 26 : le sélecteur natif, en verre
+            if (verreNatif)
+              CNSegmentedControl(
+                labels: const ['Titres', 'Utilisateurs'],
+                selectedIndex: users ? 1 : 0,
+                onValueChanged: (i) =>
+                    _changerMode(i == 1 ? 'utilisateurs' : 'titres'),
+              )
+            else
+              Row(
               children: [
                 _Onglet(
                     libelle: 'Titres',
@@ -162,7 +175,7 @@ class _EcranRechercheState extends State<EcranRecherche> {
           icone: Icons.person_off_outlined, texte: 'Aucun utilisateur trouvé.');
     }
     return ListView.separated(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: sousLaBarre(context, const EdgeInsets.only(bottom: 24)),
       itemCount: _users!.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (_, i) {
@@ -198,10 +211,11 @@ class _EcranRechercheState extends State<EcranRecherche> {
               ),
             ),
           ),
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
             child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
+              padding: sousLaBarre(
+                  context, const EdgeInsets.symmetric(vertical: 24)),
               child: _Indication(
                   icone: Icons.local_movies_outlined,
                   texte: 'Cherche une série ou un film\npour commencer à suivre.'),
@@ -214,7 +228,7 @@ class _EcranRechercheState extends State<EcranRecherche> {
       return const _Indication(icone: Icons.search_off, texte: 'Aucun résultat.');
     }
     return GridView.builder(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: sousLaBarre(context, const EdgeInsets.only(bottom: 24)),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         mainAxisSpacing: 12,

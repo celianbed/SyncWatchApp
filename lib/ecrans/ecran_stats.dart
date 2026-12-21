@@ -7,6 +7,7 @@ import '../widgets/squelette.dart';
 import '../util/rafraichissement.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
+import '../util/marges.dart';
 import '../util/format.dart';
 import '../widgets/chargeur_async.dart';
 
@@ -111,6 +112,7 @@ class _EcranStatsState extends State<EcranStats>
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
     return SafeArea(
+      bottom: false, // la liste défile sous la barre d'onglets flottante
       child: RefreshIndicator(
         onRefresh: _rafraichir,
         child: ChargeurAsync<(StatsGlobales, List<PeriodeStats>)>(
@@ -121,7 +123,8 @@ class _EcranStatsState extends State<EcranStats>
             final (stats, historique) = donnees;
             final semaines = _septSemaines(historique);
             return ListView(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+              padding: sousLaBarre(
+                  context, const EdgeInsets.fromLTRB(24, 24, 24, 24)),
               children: [
                 Text('Mes statistiques', style: typo.headlineMedium),
                 const SizedBox(height: 20),

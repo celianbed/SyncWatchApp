@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 
 import '../api/client_api.dart';
 import '../theme.dart';
+import 'feuille_verre.dart';
+import 'verre.dart';
 
 /// Motifs proposés, dans l'ordre de gravité. La liste est fermée côté API :
 /// elle se traite plus vite qu'un texte libre, et elle guide la personne.
@@ -33,7 +35,7 @@ Future<bool> ouvrirSignalement(
       'une cible et une seule');
   final messager = ScaffoldMessenger.of(context);
 
-  final saisie = await showModalBottomSheet<({String motif, String? precision})>(
+  final saisie = await afficherFeuille<({String motif, String? precision})>(
     context: context,
     // six motifs, le champ de précision et le clavier dépassent la hauteur
     // d'une feuille ordinaire : on la laisse grandir, et défiler.
@@ -164,26 +166,13 @@ class _FeuilleSignalementState extends State<_FeuilleSignalement> {
 Future<bool> confirmerBlocage(BuildContext context,
     {required int idUtilisateur, required String pseudo}) async {
   final messager = ScaffoldMessenger.of(context);
-  final confirme = await showDialog<bool>(
-    context: context,
-    builder: (contexteDialogue) => AlertDialog(
-      title: Text('Bloquer $pseudo ?'),
-      content: const Text(
-          'Vous ne verrez plus ses avis ni son profil, et cette personne ne '
-          'verra plus les vôtres. Vos abonnements mutuels seront rompus. '
-          'Elle n\'en sera pas informée.'),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(false),
-            child: const Text('Annuler')),
-        TextButton(
-            onPressed: () => Navigator.of(contexteDialogue).pop(true),
-            child: const Text('Bloquer',
-                style: TextStyle(color: CouleursSW.danger))),
-      ],
-    ),
-  );
-  if (confirme != true) return false;
+  final confirme = await confirmer(context,
+      titre: 'Bloquer $pseudo ?',
+      message: 'Vous ne verrez plus ses avis ni son profil, et cette personne '
+          'ne verra plus les vôtres. Vos abonnements mutuels seront rompus. '
+          'Elle n\'en sera pas informée.',
+      action: 'Bloquer');
+  if (!confirme) return false;
 
   try {
     await api.post('/utilisateurs/$idUtilisateur/bloquer');

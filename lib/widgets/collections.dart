@@ -12,6 +12,7 @@ import '../modeles/modeles.dart';
 import '../theme.dart';
 import 'affiche_tmdb.dart';
 import 'squelette.dart';
+import 'feuille_verre.dart';
 
 // --- couverture -----------------------------------------------------------------
 
@@ -400,9 +401,6 @@ Future<List<CollectionResume>> chargerCollections(String chemin,
 
 // --- feuilles : éléments communs ------------------------------------------------
 
-const _formeFeuille = RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(24)));
-
 class _Poignee extends StatelessWidget {
   const _Poignee();
 
@@ -475,12 +473,10 @@ typedef SaisieCollection = ({String nom, String? description, bool estPublique})
 /// Feuille de création (sans [initiale]) ou de modification d'une collection.
 Future<SaisieCollection?> saisirCollection(BuildContext context,
     {CollectionResume? initiale}) {
-  return showModalBottomSheet<SaisieCollection>(
+  return afficherFeuille<SaisieCollection>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: CouleursSW.surface,
-    shape: _formeFeuille,
     builder: (_) => _FeuilleSaisie(initiale: initiale),
   );
 }
@@ -727,12 +723,10 @@ Future<int?> creerCollection(BuildContext context) async {
 
 Future<void> ouvrirAjoutCollection(BuildContext context,
     {required String type, required int referenceTmdb}) {
-  return showModalBottomSheet(
+  return afficherFeuille(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: CouleursSW.surface,
-    shape: _formeFeuille,
     builder: (_) => _FeuilleAjout(type: type, referenceTmdb: referenceTmdb),
   );
 }

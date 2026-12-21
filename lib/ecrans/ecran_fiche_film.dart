@@ -14,6 +14,7 @@ import '../widgets/section_casting.dart';
 import '../widgets/bouton_bande_annonce.dart';
 import '../widgets/feuille_recommander.dart';
 import '../widgets/fiche_extras.dart';
+import '../widgets/verre.dart';
 import 'ecran_liste_resultats.dart';
 
 class EcranFicheFilm extends StatefulWidget {
@@ -160,7 +161,28 @@ class _EcranFicheFilmState extends State<EcranFicheFilm> {
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(actions: [
+      // iOS 26 : retour et actions en verre, comme les barres d'Apple
+      appBar: verreNatif
+          ? AppBar(
+              automaticallyImplyLeading: false,
+              leadingWidth: 68,
+              leading: const Padding(
+                padding: EdgeInsets.only(left: 12),
+                child: Center(child: BoutonRetourVerre()),
+              ),
+              actions: [
+                ActionsFicheVerre(
+                  favori: _favori,
+                  surFavori: _filmCharge ? _basculerFavori : null,
+                  surAjouter: () => ouvrirAjoutCollection(context,
+                      type: 'film', referenceTmdb: widget.referenceTmdb),
+                  surRecommander: () => ouvrirRecommander(context,
+                      referenceTmdb: widget.referenceTmdb, type: 'film'),
+                ),
+                const SizedBox(width: 12),
+              ],
+            )
+          : AppBar(actions: [
         IconButton(
           icon: Icon(_favori ? Icons.favorite : Icons.favorite_border,
               color: _favori ? CouleursSW.danger : null),

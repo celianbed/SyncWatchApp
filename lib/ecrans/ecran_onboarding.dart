@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import '../api/session.dart';
 import '../theme.dart';
 import '../widgets/halo.dart';
+import '../widgets/verre.dart';
 
 class _Diapo {
   final String titre;
@@ -120,12 +121,8 @@ class _EcranOnboardingState extends State<EcranOnboarding> {
                       alignment: Alignment.centerRight,
                       child: Padding(
                         padding: const EdgeInsets.only(right: 12, top: 4),
-                        child: TextButton(
-                          onPressed: _terminer,
-                          child: const Text('Passer',
-                              style:
-                                  TextStyle(color: CouleursSW.texteSecondaire)),
-                        ),
+                        child: BoutonDiscretVerre(
+                            libelle: 'Passer', surTap: _terminer),
                       ),
                     ),
                     Expanded(
@@ -149,9 +146,9 @@ class _EcranOnboardingState extends State<EcranOnboarding> {
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                      child: ElevatedButton(
-                        onPressed: _suivant,
-                        child: Text(_derniere ? 'C’est parti !' : 'Suivant'),
+                      child: BoutonPrincipalVerre(
+                        libelle: _derniere ? 'C’est parti !' : 'Suivant',
+                        surTap: _suivant,
                       ),
                     ),
                   ],

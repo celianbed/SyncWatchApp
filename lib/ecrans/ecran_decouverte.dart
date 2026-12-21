@@ -14,6 +14,8 @@ import '../api/client_api.dart';
 import '../modeles/modeles.dart';
 import '../services/fil_extraits.dart';
 import '../theme.dart';
+import '../util/marges.dart';
+import '../widgets/verre.dart';
 import '../widgets/squelette.dart';
 import '../widgets/affiche_tmdb.dart';
 import '../widgets/garde_bande_annonce.dart';
@@ -416,10 +418,20 @@ class _EcranDecouverteState extends State<EcranDecouverte>
             alignment: Alignment.topRight,
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: _BoutonRond(
-                icone: _muet ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                surTap: _basculerSon,
-              ),
+              // verre clair d'iOS 26 : la vidéo se voit à travers
+              child: verreNatif
+                  ? BoutonVideoVerre(
+                      symbole:
+                          _muet ? 'speaker.slash.fill' : 'speaker.wave.2.fill',
+                      libelle: _muet ? 'Activer le son' : 'Couper le son',
+                      surTap: _basculerSon,
+                    )
+                  : _BoutonRond(
+                      icone: _muet
+                          ? Icons.volume_off_rounded
+                          : Icons.volume_up_rounded,
+                      surTap: _basculerSon,
+                    ),
             ),
           ),
         ),
@@ -464,7 +476,8 @@ class _PageInfos extends StatelessWidget {
         children: [
           const Spacer(),
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 40, 20, 24),
+            // au-dessus de la barre d'onglets flottante, qui couvrait les boutons
+            padding: sousLaBarre(context, const EdgeInsets.fromLTRB(20, 40, 20, 24)),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
@@ -701,7 +714,7 @@ class _SqueletteExtrait extends StatelessWidget {
         Positioned(
           left: 24,
           right: 24,
-          bottom: 40,
+          bottom: 40 + MediaQuery.paddingOf(context).bottom,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,

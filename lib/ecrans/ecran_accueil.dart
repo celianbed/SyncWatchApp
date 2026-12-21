@@ -11,6 +11,7 @@ import '../util/rafraichissement.dart';
 import '../util/snack.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
+import '../util/marges.dart';
 import '../widgets/affiche_tmdb.dart';
 import '../widgets/exploration.dart';
 import '../widgets/notifications.dart';
@@ -285,7 +286,9 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
   @override
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
+    // le bas reste libre : la liste défile sous la barre d'onglets flottante
     return SafeArea(
+      bottom: false,
       child: RefreshIndicator(
         // geste explicite : c'est le seul cas où les tendances se redemandent
         onRefresh: () => _rafraichir(avecDecouverte: true),
@@ -310,7 +313,8 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
                 ?_avecProchainLocal(e),
             ];
             return ListView(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+              padding: sousLaBarre(
+                  context, const EdgeInsets.fromLTRB(24, 16, 24, 24)),
               children: [
                 Row(
                   children: [
@@ -883,7 +887,7 @@ class _MessageCentre extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       // ListView pour rester compatible avec RefreshIndicator
-      padding: const EdgeInsets.all(24),
+      padding: sousLaBarre(context, const EdgeInsets.all(24)),
       children: [
         const SizedBox(height: 120),
         Icon(icone, size: 48, color: CouleursSW.texteSecondaire),

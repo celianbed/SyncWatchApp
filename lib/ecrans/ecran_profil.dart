@@ -10,6 +10,8 @@ import '../util/rafraichissement.dart';
 import '../api/session.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
+import '../widgets/verre.dart';
+import '../util/marges.dart';
 import '../util/avatars.dart';
 import '../util/validation.dart';
 import '../widgets/collections.dart';
@@ -20,6 +22,7 @@ import 'ecran_collection.dart';
 import 'ecran_communaute.dart';
 import 'ecran_liste_resultats.dart';
 import 'ecran_notifications.dart';
+import '../widgets/feuille_verre.dart';
 
 const _moisPleins = [
   'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
@@ -108,10 +111,12 @@ class _EcranProfilState extends State<EcranProfil>
     final typo = Theme.of(context).textTheme;
 
     return SafeArea(
+      bottom: false, // la liste défile sous la barre d'onglets flottante
       child: RefreshIndicator(
         onRefresh: _rafraichir,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+          padding: sousLaBarre(
+              context, const EdgeInsets.fromLTRB(24, 32, 24, 24)),
           children: [
             Center(child: _Avatar(utilisateur: utilisateur)),
             const SizedBox(height: 16),
@@ -345,7 +350,7 @@ class _EcranProfilState extends State<EcranProfil>
   }
 
   void _modifierProfil(BuildContext context, Utilisateur utilisateur) {
-    showModalBottomSheet(
+    afficherFeuille(
       context: context,
       isScrollControlled: true, // laisse la place au clavier
       builder: (_) => _FeuilleEditionProfil(utilisateur: utilisateur),
@@ -354,30 +359,15 @@ class _EcranProfilState extends State<EcranProfil>
 
   /// Suppression définitive du compte — obligatoire dans l'app pour l'App Store,
   /// et volontairement plus engageante qu'une simple déconnexion.
-  void _confirmerSuppression(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: CouleursSW.surface,
-        title: const Text('Supprimer ton compte ?'),
-        content: const Text(
-            'Ton suivi, tes épisodes vus, tes avis et tes abonnements seront '
-            'effacés définitivement. Cette action est irréversible.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(contexteDialogue).pop(),
-              child: const Text('Annuler')),
-          TextButton(
-            onPressed: () {
-              Navigator.of(contexteDialogue).pop();
-              _supprimer(context);
-            },
-            child: const Text('Supprimer',
-                style: TextStyle(color: CouleursSW.danger)),
-          ),
-        ],
-      ),
-    );
+  Future<void> _confirmerSuppression(BuildContext context) async {
+    if (await confirmer(context,
+            titre: 'Supprimer ton compte ?',
+            message: 'Ton suivi, tes épisodes vus, tes avis et tes abonnements '
+                'seront effacés définitivement. Cette action est irréversible.',
+            action: 'Supprimer') &&
+        context.mounted) {
+      await _supprimer(context);
+    }
   }
 
   Future<void> _supprimer(BuildContext context) async {
@@ -390,28 +380,14 @@ class _EcranProfilState extends State<EcranProfil>
     }
   }
 
-  void _confirmerDeconnexion(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (contexteDialogue) => AlertDialog(
-        backgroundColor: CouleursSW.surface,
-        title: const Text('Se déconnecter ?'),
-        content: const Text('Tu devras te reconnecter pour retrouver ton suivi.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(contexteDialogue).pop(),
-              child: const Text('Annuler')),
-          TextButton(
-            onPressed: () {
-              Navigator.of(contexteDialogue).pop();
-              context.read<Session>().deconnexion();
-            },
-            child: const Text('Se déconnecter',
-                style: TextStyle(color: CouleursSW.danger)),
-          ),
-        ],
-      ),
-    );
+  Future<void> _confirmerDeconnexion(BuildContext context) async {
+    if (await confirmer(context,
+            titre: 'Se déconnecter ?',
+            message: 'Tu devras te reconnecter pour retrouver ton suivi.',
+            action: 'Se déconnecter') &&
+        context.mounted) {
+      await context.read<Session>().deconnexion();
+    }
   }
 }
 

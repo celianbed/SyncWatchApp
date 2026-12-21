@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,6 +14,8 @@ import '../api/session.dart';
 import '../util/validation.dart';
 import '../theme.dart';
 import '../widgets/halo.dart';
+import '../widgets/feuille_verre.dart';
+import '../widgets/verre.dart';
 
 /// Hauteur commune aux boutons de connexion externe. Le bouton d'Apple dérive
 /// sa typographie et son logo de sa hauteur (× 0,43) : on en fait autant pour
@@ -145,7 +148,7 @@ class _EcranConnexionState extends State<EcranConnexion> {
   /// Ouvre la feuille « mot de passe oublié » (reset via lien web).
   void _motDePasseOublie() {
     final prerempli = _mail.text.contains('@') ? _mail.text.trim() : '';
-    showModalBottomSheet<void>(
+    afficherFeuille<void>(
       context: context,
       isScrollControlled: true,
       builder: (_) => _FeuilleMotDePasseOublie(mailInitial: prerempli),
@@ -236,6 +239,14 @@ class _EcranConnexionState extends State<EcranConnexion> {
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 32),
+                            // iOS 26 : le sélecteur natif, en verre
+                            if (verreNatif)
+                              CNSegmentedControl(
+                                labels: const ['Connexion', 'Inscription'],
+                                selectedIndex: _inscription ? 1 : 0,
+                                onValueChanged: (i) => _basculer(i == 1),
+                              )
+                            else
                             Row(
                               children: [
                                 _Onglet(

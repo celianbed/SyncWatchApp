@@ -1,6 +1,7 @@
 // Fiche série — backdrop, chips genres, notes, suivi, progression, saisons,
 // synopsis, où regarder, titres similaires. Maquette HD · Fiche série.
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 
 import '../api/client_api.dart';
@@ -16,6 +17,8 @@ import '../widgets/feuille_recommander.dart';
 import '../widgets/fiche_extras.dart';
 import '../widgets/progression_abonnements.dart';
 import 'ecran_liste_resultats.dart';
+import '../widgets/feuille_verre.dart';
+import '../widgets/verre.dart';
 
 /// Statuts de diffusion TMDB → libellés français.
 const _statutsDiffusion = {
@@ -352,7 +355,17 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
-          _Bandeau(serie: serie),
+          _Bandeau(
+            serie: serie,
+            actions: ActionsFicheVerre(
+              favori: _suivi?.favori,
+              surFavori: _basculerFavori,
+              surAjouter: () => ouvrirAjoutCollection(context,
+                  type: 'serie', referenceTmdb: widget.referenceTmdb),
+              surRecommander: () => ouvrirRecommander(context,
+                  referenceTmdb: widget.referenceTmdb, type: 'serie'),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
             child: Column(
@@ -363,6 +376,8 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
                   children: [
                     Expanded(
                         child: Text(serie.titre, style: typo.headlineMedium)),
+                    // sur iOS 26, ces actions sont en verre sur l'image du haut
+                    if (!verreNatif) ...[
                     if (_suivi case final suivi?)
                       IconButton(
                         icon: Icon(
@@ -389,6 +404,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
                       onPressed: () => ouvrirRecommander(context,
                           referenceTmdb: widget.referenceTmdb, type: 'serie'),
                     ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -501,8 +517,28 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
     );
   }
 
-  void _menuSuivi() {
-    showModalBottomSheet(
+  Future<void> _menuSuivi() async {
+    if (verreNatif) {
+      // la feuille d'actions native, en verre : le statut actuel en message,
+      // les autres en choix, et la sortie en rouge
+      final actuel = _suivi?.statutSuivi;
+      final choix = await CNActionSheet.show<String>(
+        context: context,
+        title: 'Suivie · ${libellesStatutSuivi[actuel]}',
+        cancelLabel: 'Annuler',
+        actions: [
+          for (final entree in libellesStatutSuivi.entries)
+            if (entree.key != actuel)
+              CNActionSheetAction(label: entree.value, value: entree.key),
+          const CNActionSheetAction(
+              label: 'Ne plus suivre', value: '', isDestructive: true),
+        ],
+      );
+      if (choix == null || !mounted) return;
+      choix.isEmpty ? _nePlusSuivre() : _changerStatut(choix);
+      return;
+    }
+    afficherFeuille(
       context: context,
       builder: (contexteFeuille) => SafeArea(
         child: Column(
@@ -544,7 +580,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
     // dernier épisode coché dans cette feuille : s'il laisse des trous avant
     // lui, un bandeau propose de les combler
     EpisodeDansSaison? repere;
-    showModalBottomSheet(
+    afficherFeuille(
       context: context,
       isScrollControlled: true,
       builder: (contexteFeuille) => StatefulBuilder(
@@ -675,7 +711,10 @@ class _BandeauRattrapage extends StatelessWidget {
 
 class _Bandeau extends StatelessWidget {
   final SeriePublique serie;
-  const _Bandeau({required this.serie});
+
+  /// Les actions en verre, en haut à droite (iOS 26 seulement).
+  final Widget actions;
+  const _Bandeau({required this.serie, required this.actions});
 
   @override
   Widget build(BuildContext context) {
@@ -700,6 +739,21 @@ class _Bandeau extends StatelessWidget {
               ),
             ),
           ),
+          if (verreNatif)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const BoutonRetourVerre(),
+                    const Spacer(),
+                    actions,
+                  ],
+                ),
+              ),
+            )
+          else
           SafeArea(
             child: Align(
               alignment: Alignment.topLeft,

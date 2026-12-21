@@ -6,6 +6,7 @@ import '../api/client_api.dart';
 import '../widgets/squelette.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
+import '../widgets/verre.dart';
 import '../widgets/avatar_utilisateur.dart';
 import '../widgets/moderation.dart';
 import '../widgets/badge_ami.dart';
@@ -144,9 +145,15 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
   /// dans un menu plutôt qu'exposés : ce sont des gestes rares, et les mettre
   /// en avant sur chaque profil donnerait le ton d'un lieu hostile.
   Widget _menuModeration() {
-    return PopupMenuButton<String>(
-      icon: const Icon(Icons.more_vert, color: CouleursSW.texteSecondaire),
-      onSelected: (choix) async {
+    return MenuVerre<String>(
+      iconeRepli: Icons.more_vert,
+      couleurRepli: CouleursSW.texteSecondaire,
+      entrees: const [
+        EntreeMenu('Signaler cette personne', 'signaler', symbole: 'flag'),
+        EntreeMenu('Bloquer', 'bloquer',
+            symbole: 'hand.raised', destructif: true),
+      ],
+      surChoix: (choix) async {
         final p = _p;
         if (p == null) return;
         if (choix == 'signaler') {
@@ -158,12 +165,6 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
           if (mounted) Navigator.of(context).pop();
         }
       },
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: 'signaler', child: Text('Signaler cette personne')),
-        PopupMenuItem(
-            value: 'bloquer',
-            child: Text('Bloquer', style: TextStyle(color: CouleursSW.danger))),
-      ],
     );
   }
 

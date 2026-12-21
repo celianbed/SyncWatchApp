@@ -8,6 +8,7 @@ import '../modeles/modeles.dart';
 import '../theme.dart';
 import 'affiche_tmdb.dart';
 import 'rangee_resultats.dart';
+import 'feuille_verre.dart';
 
 /// Genres en chips arrondies, à la place d'une ligne de texte.
 class ChipsGenres extends StatelessWidget {
@@ -168,7 +169,7 @@ class _BlocNoterFicheState extends State<BlocNoterFiche> {
   }
 
   void _choisirNote() {
-    showModalBottomSheet(
+    afficherFeuille(
       context: context,
       isScrollControlled: true, // laisse la place au clavier
       builder: (contexteFeuille) => _FeuilleAvis(

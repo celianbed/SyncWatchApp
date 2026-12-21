@@ -10,13 +10,13 @@ import '../modeles/modeles.dart';
 import '../theme.dart';
 import '../widgets/avatar_utilisateur.dart';
 import '../widgets/chargeur_async.dart';
+import 'feuille_verre.dart';
 
 Future<void> ouvrirRecommander(BuildContext context,
     {required int referenceTmdb, required String type}) {
-  return showModalBottomSheet(
+  return afficherFeuille(
     context: context,
     isScrollControlled: true,
-    backgroundColor: CouleursSW.surface,
     builder: (_) => _FeuilleRecommander(referenceTmdb: referenceTmdb, type: type),
   );
 }

@@ -8,6 +8,7 @@ import '../api/client_api.dart';
 import '../api/session.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
+import '../widgets/verre.dart';
 import '../widgets/affiche_tmdb.dart';
 import '../widgets/avatar_utilisateur.dart';
 import '../widgets/collections.dart';
@@ -109,24 +110,12 @@ class _EcranCollectionState extends State<EcranCollection> {
 
   Future<void> _supprimer() async {
     final navigateur = Navigator.of(context);
-    final confirme = await showDialog<bool>(
-      context: context,
-      builder: (contexteDialogue) => AlertDialog(
-        title: Text('Supprimer « ${_collection?.nom} » ?'),
-        content: const Text('Les titres restent dans ton suivi : seule la '
-            'collection disparaît, avec ses likes.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(contexteDialogue).pop(false),
-              child: const Text('Annuler')),
-          TextButton(
-              onPressed: () => Navigator.of(contexteDialogue).pop(true),
-              child: const Text('Supprimer',
-                  style: TextStyle(color: CouleursSW.danger))),
-        ],
-      ),
-    );
-    if (confirme != true) return;
+    final confirme = await confirmer(context,
+        titre: 'Supprimer « ${_collection?.nom} » ?',
+        message: 'Les titres restent dans ton suivi : seule la collection '
+            'disparaît, avec ses likes.',
+        action: 'Supprimer');
+    if (!confirme) return;
     try {
       await api.delete('/collections/${widget.idCollection}');
       navigateur.pop();
@@ -329,32 +318,16 @@ class _EcranCollectionState extends State<EcranCollection> {
   }
 
   Widget _menu(bool aLui) {
-    return PopupMenuButton<String>(
-      icon: const Icon(Icons.more_horiz),
-      color: CouleursSW.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      onSelected: (choix) => choix == 'supprimer' ? _supprimer() : _signaler(),
-      itemBuilder: (_) => [
+    return MenuVerre<String>(
+      entrees: [
         if (aLui)
-          const PopupMenuItem(
-            value: 'supprimer',
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.delete_outline, color: CouleursSW.danger),
-              title: Text('Supprimer la collection',
-                  style: TextStyle(color: CouleursSW.danger)),
-            ),
-          )
+          const EntreeMenu('Supprimer la collection', 'supprimer',
+              symbole: 'trash', destructif: true)
         else
-          const PopupMenuItem(
-            value: 'signaler',
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.flag_outlined),
-              title: Text('Signaler la collection'),
-            ),
-          ),
+          const EntreeMenu('Signaler la collection', 'signaler',
+              symbole: 'flag'),
       ],
+      surChoix: (choix) => choix == 'supprimer' ? _supprimer() : _signaler(),
     );
   }
 }

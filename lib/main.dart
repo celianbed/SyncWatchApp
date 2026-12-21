@@ -1,6 +1,7 @@
 // SyncWatch — application mobile iOS (Flutter).
 // Point d'entrée : restaure la session puis affiche connexion ou l'app.
 import 'package:flutter/foundation.dart';
+import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
     show DeviceOrientation, SystemChrome, rootBundle;
@@ -52,6 +53,9 @@ class AppSyncWatch extends StatelessWidget {
         supportedLocales: localesPrisesEnCharge,
         localizationsDelegates: deleguesLocalisation,
         navigatorKey: navigatorKey, // ouverture d'une fiche depuis une notif push
+        // garde la barre de verre d'iOS 26 sous les feuilles et les pages
+        // poussées par-dessus (c'est une vue native, hors du dessin Flutter)
+        navigatorObservers: [CNTabBarRouteObserver()],
         theme: themeSyncWatch(),
         home: Consumer<Session>(
           builder: (_, session, _) {
