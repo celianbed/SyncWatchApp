@@ -256,6 +256,51 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
     }
   }
 
+  /// Épisodes diffusés, pas encore vus, placés avant [episode]. Même règle que
+  /// l'API : les hors-série (saison 0) ne sont pas « avant » la saison 1.
+  List<EpisodeDansSaison> _manquantsAvant(
+          SaisonAvecEpisodes saison, EpisodeDansSaison episode) =>
+      [
+        for (final s in _saisons)
+          if (s.idSaison == saison.idSaison ||
+              (s.numSaison > 0 && s.numSaison < saison.numSaison))
+            for (final e in s.episodes)
+              if (e.diffuse &&
+                  !e.vu &&
+                  (s.idSaison != saison.idSaison ||
+                      e.numEpisode < episode.numEpisode))
+                e
+      ];
+
+  /// « J'en suis là » : coche d'un coup tout ce qui précède [episode], saisons
+  /// d'avant comprises.
+  Future<void> _rattraper(SaisonAvecEpisodes saison, EpisodeDansSaison episode,
+      {VoidCallback? aussi}) async {
+    final manquants = _manquantsAvant(saison, episode);
+    if (manquants.isEmpty) return;
+    void cocher(bool vu) {
+      if (!mounted) return;
+      setState(() {
+        for (final e in manquants) {
+          e.vu = vu;
+        }
+      });
+      aussi?.call();
+    }
+
+    cocher(true);
+    try {
+      await api.post('/episodes/${episode.idEpisode}/vu-jusqu-ici');
+      _commencee();
+      _snack(manquants.length == 1
+          ? '1 épisode marqué vu ✓'
+          : '${manquants.length} épisodes marqués vus ✓');
+    } on ExceptionApi catch (e) {
+      cocher(false);
+      _snack(e.message);
+    }
+  }
+
   /// Même règle que l'API : une série « à voir » dont on coche un épisode
   /// passe en cours. Sans ce reflet, la fiche affichait encore « À voir ».
   void _commencee() {
@@ -496,6 +541,9 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
   /// Feuille de la saison : chaque ligne se coche et se décoche sur place, la
   /// feuille reste ouverte. `majFeuille` la rebâtit — elle a son propre State.
   void _ouvrirSaison(SaisonAvecEpisodes saison) {
+    // dernier épisode coché dans cette feuille : s'il laisse des trous avant
+    // lui, un bandeau propose de les combler
+    EpisodeDansSaison? repere;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -507,6 +555,13 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
 
           final diffuses = saison.episodes.where((e) => e.diffuse).toList();
           final toutVu = diffuses.isNotEmpty && diffuses.every((e) => e.vu);
+          String code(EpisodeDansSaison e) =>
+              'S${saison.numSaison.toString().padLeft(2, '0')}'
+              'E${e.numEpisode.toString().padLeft(2, '0')}';
+          final ancre = repere;
+          final manquants = ancre == null || !ancre.vu
+              ? 0
+              : _manquantsAvant(saison, ancre).length;
 
           return DraggableScrollableSheet(
             expand: false,
@@ -530,15 +585,21 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
                     ],
                   ),
                 ),
+                if (ancre != null && manquants > 0)
+                  _BandeauRattrapage(
+                    texte: manquants == 1
+                        ? '1 épisode avant ${code(ancre)} n\'est pas coché'
+                        : '$manquants épisodes avant ${code(ancre)} '
+                            'ne sont pas cochés',
+                    surCocher: () =>
+                        _rattraper(saison, ancre, aussi: rafraichir),
+                  ),
                 Expanded(
                   child: ListView.builder(
                     controller: defilement,
                     itemCount: saison.episodes.length,
                     itemBuilder: (_, i) {
                       final episode = saison.episodes[i];
-                      final numero =
-                          'S${saison.numSaison.toString().padLeft(2, '0')}'
-                          'E${episode.numEpisode.toString().padLeft(2, '0')}';
                       return ListTile(
                         leading: Text(
                             episode.numEpisode.toString().padLeft(2, '0'),
@@ -564,8 +625,15 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
                         // un épisode vu se décoche : c'est le rattrapage d'un
                         // clic malencontreux, il n'y en avait aucun avant.
                         onTap: episode.diffuse || episode.vu
-                            ? () => _basculerEpisode(episode,
-                                libelle: numero, aussi: rafraichir)
+                            ? () async {
+                                await _basculerEpisode(episode,
+                                    libelle: code(episode), aussi: rafraichir);
+                                // après la réponse : proposé plus tôt, le
+                                // rattrapage pourrait doubler la coche et la
+                                // compter comme un revisionnage
+                                if (episode.vu) repere = episode;
+                                rafraichir();
+                              }
                             : null,
                       );
                     },
@@ -578,6 +646,31 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
       ),
     );
   }
+}
+
+/// « 24 épisodes avant S03E05 ne sont pas cochés — Tout cocher ».
+class _BandeauRattrapage extends StatelessWidget {
+  final String texte;
+  final VoidCallback surCocher;
+  const _BandeauRattrapage({required this.texte, required this.surCocher});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+        decoration: BoxDecoration(
+          color: CouleursSW.accent.withValues(alpha: .15),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+                child:
+                    Text(texte, style: Theme.of(context).textTheme.bodyMedium)),
+            TextButton(onPressed: surCocher, child: const Text('Tout cocher')),
+          ],
+        ),
+      );
 }
 
 class _Bandeau extends StatelessWidget {
