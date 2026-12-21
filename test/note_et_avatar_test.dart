@@ -297,7 +297,7 @@ void main() {
       await tester.tap(find.text('Crédits des avatars'));
       await tester.pumpAndSettle();
       for (final f in famillesAvatars) {
-        expect(find.textContaining('« ${f.nom} » de ${f.auteur} — ${f.licence}'),
+        expect(find.textContaining('« ${f.nom} » de ${f.auteur} · ${f.licence}'),
             findsOneWidget);
       }
     });

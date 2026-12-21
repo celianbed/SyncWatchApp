@@ -211,7 +211,7 @@ class _BlocNoterFicheState extends State<BlocNoterFiche> {
           child: _CarteNote(
             libelle: 'TMDB',
             valeur: widget.noteTmdb == null
-                ? '—'
+                ? 'Aucune'
                 : '★ ${widget.noteTmdb!.toStringAsFixed(1)}',
             couleur: CouleursSW.accentSecondaire,
           ),

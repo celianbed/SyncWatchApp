@@ -746,7 +746,7 @@ void _montrerCreditsAvatars(BuildContext context) {
             for (final f in famillesAvatars)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text('« ${f.nom} » de ${f.auteur} — ${f.licence}',
+                child: Text('« ${f.nom} » de ${f.auteur} · ${f.licence}',
                     style: typo.bodySmall),
               ),
           ],
