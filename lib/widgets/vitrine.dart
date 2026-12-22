@@ -8,7 +8,7 @@ import '../theme.dart';
 import 'affiche_tmdb.dart';
 
 class GenresVitrine extends StatelessWidget {
-  final List<GenreRegarde> genres;
+  final List<String> genres;
   const GenresVitrine({super.key, required this.genres});
 
   @override
@@ -25,7 +25,7 @@ class GenresVitrine extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
           ),
           child: Text(
-            genre.libelle,
+            genre,
             style: Theme.of(
               context,
             ).textTheme.bodySmall?.copyWith(color: CouleursSW.texte),

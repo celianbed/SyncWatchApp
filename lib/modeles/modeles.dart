@@ -66,6 +66,9 @@ class ProfilPublic {
   final int nbFilms;
   bool estAbonne;
   final bool meSuit;
+
+  /// Séries que nous suivons et films que nous avons vus tous les deux.
+  final int titresEnCommun;
   final Vitrine vitrine;
 
   ProfilPublic.depuisJson(Map<String, dynamic> json)
@@ -79,6 +82,7 @@ class ProfilPublic {
         nbFilms = json['nb_films'] as int? ?? 0,
         estAbonne = json['est_abonne'] as bool,
         meSuit = json['me_suit'] as bool,
+        titresEnCommun = json['titres_en_commun'] as int? ?? 0,
         vitrine = Vitrine.depuisJson(
             json['vitrine'] as Map<String, dynamic>? ?? const {});
 
@@ -119,18 +123,17 @@ class Epingles {
   bool get vide => series.isEmpty && films.isEmpty;
 }
 
-/// Le haut d'un profil : temps passé, genres favoris, titres épinglés.
+/// Le haut d'un profil : genres favoris et titres épinglés.
 class Vitrine {
+  /// Temps passé, pour l'image de story. L'API ne le donne que sur son propre
+  /// profil : 0 sur celui des autres.
   final int minutes;
-  final List<GenreRegarde> genres;
+  final List<String> genres;
   final Epingles epingles;
 
   Vitrine.depuisJson(Map<String, dynamic> json)
       : minutes = json['minutes'] as int? ?? 0,
-        genres = [
-          for (final g in json['genres'] as List? ?? const [])
-            GenreRegarde.depuisJson(g as Map<String, dynamic>)
-        ],
+        genres = (json['genres'] as List? ?? const []).cast<String>(),
         epingles = Epingles.depuisJson(
             json['epingles'] as Map<String, dynamic>? ?? const {});
 }
@@ -155,25 +158,6 @@ class ProgressionAmi {
   double get fraction => totalEpisodes == 0 ? 0 : episodesVus / totalEpisodes;
   String get position =>
       prochainCode == null ? 'A fini la série' : 'En est à $prochainCode';
-}
-
-/// Compatibilité de goûts avec un autre utilisateur.
-class Compatibilite {
-  final int pourcentage;
-  final int titresCommuns;
-  final String base; // "notes" | "titres" | "aucune"
-
-  Compatibilite.depuisJson(Map<String, dynamic> json)
-      : pourcentage = json['pourcentage'] as int,
-        titresCommuns = json['titres_communs'] as int,
-        base = json['base'] as String;
-
-  bool get pertinent => base != 'aucune';
-
-  String get detail {
-    final t = '$titresCommuns titre${titresCommuns > 1 ? 's' : ''} en commun';
-    return base == 'notes' ? 'd’après vos notes · $t' : t;
-  }
 }
 
 /// Un avis affiché sur un profil public : titre de la cible + note (sans commentaire).
@@ -581,31 +565,18 @@ class StatsGlobales {
         minutesTotales = json['minutes_totales'] as int;
 }
 
-/// Une barre du graphique d'activité : un jour, un mois ou une année.
-class BarreActivite {
-  final DateTime debut;
-  final int episodes;
-  final int films;
-  final int minutes;
-
-  BarreActivite.depuisJson(Map<String, dynamic> json)
-      : debut = DateTime.parse(json['debut'] as String),
-        episodes = json['episodes'] as int,
-        films = json['films'] as int,
-        minutes = json['minutes'] as int;
-
-  int get visionnages => episodes + films;
-}
-
+/// Une case du calendrier d'activité.
 class JourActif {
   final DateTime jour;
   final int visionnages;
   final int minutes;
+  final List<String> titres; // ce qui a été vu, chaque titre une fois
 
   JourActif.depuisJson(Map<String, dynamic> json)
       : jour = DateTime.parse(json['jour'] as String),
         visionnages = json['visionnages'] as int,
-        minutes = json['minutes'] as int;
+        minutes = json['minutes'] as int,
+        titres = (json['titres'] as List).cast<String>();
 }
 
 /// Un des titres les plus regardés de la période.
@@ -645,20 +616,10 @@ class StatsDetail {
   final int films;
   final int series;
   final int episodesRattrapes;
-  final String unite; // "jour" | "mois" | "annee"
-  final List<BarreActivite> activite;
-  final int? jourPrefere; // 1 = lundi … 7 = dimanche
-  final int joursConsecutifs;
-  final int recordConsecutifs;
-  final JourActif? meilleurJour;
-  final List<JourActif> calendrier;
   final List<TitreRegarde> titres;
+  final List<JourActif> calendrier; // six mois, quelle que soit la période
   final List<GenreRegarde> genres;
   final List<ActeurRegarde> acteurs;
-  final List<int> notes; // 10 valeurs : nombre de notes à 1, à 2… à 10
-  final double? noteMoyenne;
-  final double? ecartTmdb; // négatif = plus sévère que TMDB
-  final Map<String, int> statuts;
 
   StatsDetail.depuisJson(Map<String, dynamic> json)
       : minutes = json['minutes'] as int,
@@ -667,25 +628,13 @@ class StatsDetail {
         films = json['films'] as int,
         series = json['series'] as int,
         episodesRattrapes = json['episodes_rattrapes'] as int,
-        unite = json['unite'] as String,
-        activite = [
-          for (final b in json['activite'] as List)
-            BarreActivite.depuisJson(b as Map<String, dynamic>)
-        ],
-        jourPrefere = json['jour_prefere'] as int?,
-        joursConsecutifs = json['rythme']['jours_consecutifs'] as int,
-        recordConsecutifs = json['rythme']['record_consecutifs'] as int,
-        meilleurJour = json['rythme']['meilleur_jour'] == null
-            ? null
-            : JourActif.depuisJson(
-                json['rythme']['meilleur_jour'] as Map<String, dynamic>),
-        calendrier = [
-          for (final j in json['rythme']['calendrier'] as List)
-            JourActif.depuisJson(j as Map<String, dynamic>)
-        ],
         titres = [
           for (final t in json['titres'] as List)
             TitreRegarde.depuisJson(t as Map<String, dynamic>)
+        ],
+        calendrier = [
+          for (final j in json['calendrier'] as List)
+            JourActif.depuisJson(j as Map<String, dynamic>)
         ],
         genres = [
           for (final g in json['genres'] as List)
@@ -694,11 +643,7 @@ class StatsDetail {
         acteurs = [
           for (final a in json['acteurs'] as List)
             ActeurRegarde.depuisJson(a as Map<String, dynamic>)
-        ],
-        notes = (json['notes']['repartition'] as List).cast<int>(),
-        noteMoyenne = (json['notes']['moyenne'] as num?)?.toDouble(),
-        ecartTmdb = (json['notes']['ecart_tmdb'] as num?)?.toDouble(),
-        statuts = (json['statuts'] as Map<String, dynamic>).cast<String, int>();
+        ];
 }
 
 class NotificationPublique {

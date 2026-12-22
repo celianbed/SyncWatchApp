@@ -1,4 +1,4 @@
-// Statistiques : temps, activité, régularité et goûts, filtrés par période et
+// Statistiques : temps passé, titres, activité et goûts, filtrés par période et
 // par type de titre. Tout vient d'un seul appel, GET /stats/detail.
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -10,14 +10,15 @@ import '../util/format.dart';
 import '../util/marges.dart';
 import '../util/rafraichissement.dart';
 import '../widgets/affiche_tmdb.dart';
-import '../widgets/graphiques_stats.dart';
+import '../widgets/calendrier_activite.dart';
 import '../widgets/squelette.dart';
 import '../widgets/verre.dart';
 import 'ecran_fiche_film.dart';
 import 'ecran_fiche_serie.dart';
 import 'ecran_liste_resultats.dart';
 
-/// (valeur de l'API, libellé du filtre, « sur… », « que… » pour comparer)
+/// (valeur de l'API, libellé du filtre, la période en toutes lettres, « que… »
+/// pour comparer)
 const _periodes = [
   ('7j', '7 jours', 'ces 7 derniers jours', 'les 7 jours d’avant'),
   ('30j', '30 jours', 'ces 30 derniers jours', 'les 30 jours d’avant'),
@@ -239,67 +240,24 @@ class _Contenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typo = Theme.of(context).textTheme;
     final s = stats;
-    final commencees = BarreStatuts.parts.fold(
-      0,
-      (n, p) => n + (s.statuts[p.$1] ?? 0),
-    );
-    final totalNotes = s.notes.fold(0, (n, v) => n + v);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Resume(stats: s, periode: periode, type: type),
-        if (s.activite.any((b) => b.visionnages > 0))
-          _Bloc(
-            titre: 'Activité',
-            sousTitre: switch (s.unite) {
-              'jour' => 'Par jour',
-              'mois' => 'Par mois',
-              _ => 'Par an',
-            },
-            pied: s.jourPrefere == null || periode == 0
-                ? null
-                : 'Tu regardes surtout le ${nomJour(s.jourPrefere!)}.',
-            enfant: GraphiqueActivite(barres: s.activite, unite: s.unite),
-          ),
-        if (s.meilleurJour case final meilleur?)
-          _Bloc(
-            titre: 'Régularité',
-            sousTitre: 'Depuis le début',
-            enfant: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _Chiffre(
-                      valeur: '${s.joursConsecutifs}',
-                      libelle: s.joursConsecutifs > 1
-                          ? 'jours d’affilée'
-                          : 'jour d’affilée',
-                    ),
-                    _Chiffre(
-                      valeur: '${s.recordConsecutifs}',
-                      libelle: 'ton record',
-                    ),
-                    _Chiffre(
-                      valeur: formatDuree(meilleur.minutes),
-                      libelle:
-                          'le ${formatDateCourte(meilleur.jour)}, '
-                          'ta plus grosse journée',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Text('Les 6 derniers mois', style: typo.labelSmall),
-                const SizedBox(height: 8),
-                CalendrierActivite(jours: s.calendrier),
-              ],
+        if (s.titres.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 28, 16, 14),
+            child: Text(
+              periode == _periodes.length - 1
+                  ? 'Rien pour l’instant. Coche un épisode ou un film et ça '
+                        'se remplira.'
+                  : 'Tu n’as rien regardé ${_periodes[periode].$3}.',
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
             ),
-          ),
-        if (s.titres.isNotEmpty) ...[
+          )
+        else ...[
           const _TitreSection('Les plus regardés'),
           _Rangee(
             enfants: [
@@ -308,6 +266,12 @@ class _Contenu extends StatelessWidget {
             ],
           ),
         ],
+        if (s.calendrier.isNotEmpty)
+          _Bloc(
+            titre: 'Ton activité',
+            sousTitre: 'Ces 6 derniers mois',
+            enfant: CalendrierActivite(jours: s.calendrier),
+          ),
         if (s.genres.isNotEmpty)
           _Bloc(
             titre: 'Genres préférés',
@@ -336,49 +300,8 @@ class _Contenu extends StatelessWidget {
             ],
           ),
         ],
-        if (totalNotes > 0)
-          _Bloc(
-            titre: 'Tes notes',
-            sousTitre:
-                '$totalNotes note${totalNotes > 1 ? 's' : ''} · '
-                '★ ${formatDecimal(s.noteMoyenne!)} en moyenne',
-            pied: _severite(s.ecartTmdb),
-            enfant: GraphiqueNotes(repartition: s.notes),
-          ),
-        if (commencees > 0)
-          _Bloc(
-            titre: 'Où en sont tes séries',
-            sousTitre:
-                '${s.statuts['terminee'] ?? 0} terminée'
-                '${(s.statuts['terminee'] ?? 0) > 1 ? 's' : ''} sur $commencees '
-                'commencée${commencees > 1 ? 's' : ''}',
-            enfant: BarreStatuts(statuts: s.statuts),
-          ),
-        if (s.titres.isEmpty && totalNotes == 0)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Text(
-              periode == _periodes.length - 1
-                  ? 'Rien pour l’instant. Coche un épisode ou un film et ça '
-                        'se remplira.'
-                  : 'Tu n’as rien regardé ${_periodes[periode].$3}.',
-              style: typo.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-          ),
       ],
     );
-  }
-
-  static String? _severite(double? ecart) {
-    if (ecart == null) return null;
-    final points =
-        '${formatDecimal(ecart.abs())} point'
-        '${ecart.abs() >= 2 ? 's' : ''}';
-    if (ecart.abs() < .3) return 'Tu notes pareil que la moyenne TMDB.';
-    return ecart < 0
-        ? 'Tu notes dur : $points sous la moyenne TMDB.'
-        : 'Tu notes large : $points au-dessus de la moyenne TMDB.';
   }
 }
 
@@ -400,6 +323,7 @@ class _Resume extends StatelessWidget {
     final ecart = s.minutesPrecedentes == null || s.minutesPrecedentes == 0
         ? null
         : s.minutes - s.minutesPrecedentes!;
+    final duree = _periodes[periode].$3;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -407,7 +331,7 @@ class _Resume extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Devant l’écran ${_periodes[periode].$3}',
+              '${duree[0].toUpperCase()}${duree.substring(1)}, tu as regardé',
               style: typo.bodySmall,
             ),
             const SizedBox(height: 4),
@@ -418,8 +342,13 @@ class _Resume extends StatelessWidget {
                 style: typo.headlineMedium?.copyWith(fontSize: 44, height: 1.2),
               ),
             ),
+            Text(switch (type) {
+              'serie' => 'de séries',
+              'film' => 'de films',
+              _ => 'de séries et de films',
+            }, style: typo.bodySmall?.copyWith(color: CouleursSW.texte)),
             if (ecart != null) ...[
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Icon(
@@ -471,7 +400,7 @@ class _Resume extends StatelessWidget {
               Text(
                 s.minutesPrecedentes == null
                     ? 'Dont ${s.episodesRattrapes} épisodes cochés d’un coup, '
-                          'absents du graphique.'
+                          'absents du calendrier.'
                     : 'Sans compter ${s.episodesRattrapes} épisodes cochés '
                           'd’un coup.',
                 style: typo.labelSmall,
@@ -544,17 +473,15 @@ class _Rangee extends StatelessWidget {
   );
 }
 
-/// Carte d'un graphique : titre, légende, contenu, et parfois une conclusion.
+/// Carte avec un titre et une légende.
 class _Bloc extends StatelessWidget {
   final String titre;
   final String sousTitre;
-  final String? pied;
   final Widget enfant;
   const _Bloc({
     required this.titre,
     required this.sousTitre,
     required this.enfant,
-    this.pied,
   });
 
   @override
@@ -573,13 +500,6 @@ class _Bloc extends StatelessWidget {
               Text(sousTitre, style: typo.labelSmall),
               const SizedBox(height: 16),
               enfant,
-              if (pied case final pied?) ...[
-                const SizedBox(height: 14),
-                Text(
-                  pied,
-                  style: typo.bodySmall?.copyWith(color: CouleursSW.texte),
-                ),
-              ],
             ],
           ),
         ),

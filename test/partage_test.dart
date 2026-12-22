@@ -12,11 +12,13 @@ import 'package:syncwatch_mobile/api/session.dart';
 import 'package:syncwatch_mobile/ecrans/ecran_lien.dart';
 import 'package:syncwatch_mobile/ecrans/ecran_epingles.dart';
 import 'package:syncwatch_mobile/ecrans/ecran_profil.dart';
+import 'package:syncwatch_mobile/ecrans/ecran_profil_public.dart';
 import 'package:syncwatch_mobile/ecrans/ecran_story.dart';
 import 'package:syncwatch_mobile/modeles/modeles.dart';
 import 'package:syncwatch_mobile/services/partage.dart' as partage;
 import 'package:syncwatch_mobile/theme.dart';
 import 'package:syncwatch_mobile/util/liens.dart';
+import 'package:syncwatch_mobile/widgets/affiche_tmdb.dart';
 import 'package:syncwatch_mobile/widgets/code_qr.dart';
 import 'package:syncwatch_mobile/widgets/feuille_partage.dart';
 import 'package:syncwatch_mobile/widgets/feuille_recommander.dart';
@@ -38,7 +40,7 @@ Map<String, Object?> profil({
   bool abonne = false,
   List<Object> series = const [],
   List<Object> films = const [],
-  int minutes = 18870,
+  int enCommun = 0,
 }) => {
   'id_utilisateur': id,
   'pseudo': pseudo,
@@ -50,11 +52,11 @@ Map<String, Object?> profil({
   'nb_films': 30,
   'est_abonne': abonne,
   'me_suit': false,
+  'titres_en_commun': enCommun,
   'vitrine': {
-    'minutes': minutes,
-    'genres': [
-      {'id_genre': 18, 'libelle': 'Drame', 'minutes': 330, 'part': 80},
-    ],
+    // l'API ne donne le temps passé que sur son propre profil
+    'minutes': id == 1 ? 18870 : null,
+    'genres': ['Drame'],
     'epingles': {'series': series, 'films': films},
   },
 };
@@ -121,14 +123,6 @@ Widget bouton(void Function(BuildContext) action) => Scaffold(
         TextButton(onPressed: () => action(context), child: const Text('agir')),
   ),
 );
-
-const compat = {
-  'pourcentage': 0,
-  'detail': '',
-  'pertinent': false,
-  'series_communes': 0,
-  'films_communs': 0,
-};
 
 void main() {
   final envoyes = <ShareParams>[];
@@ -227,6 +221,46 @@ void main() {
     });
   });
 
+  group('fiche d\'un membre', () {
+    Future<Reseau> ouvrir(WidgetTester tester, int enCommun, {int id = 2}) async {
+      final reseau = Reseau({
+        '/utilisateurs/$id': profil(id: id, enCommun: enCommun),
+        '/utilisateurs/$id/en-commun': [
+          titre(1, 'Dark'),
+          titre(7, 'Heat', 'film'),
+        ],
+      })..brancher();
+      await monter(tester, EcranProfilPublic(idUtilisateur: id));
+      expect(find.text('Drame'), findsOneWidget);
+      return reseau;
+    }
+
+    testWidgets('les titres en commun s\'ouvrent d\'un geste', (tester) async {
+      final reseau = await ouvrir(tester, 2);
+      await tester.tap(find.text('2 titres en commun'));
+      await tester.pumpAndSettle();
+      expect(find.text('En commun avec kenan'), findsOneWidget);
+      expect(find.byType(AfficheTmdb), findsNWidgets(2));
+      expect(reseau.appels.last, 'GET /utilisateurs/2/en-commun');
+    });
+
+    testWidgets('ni temps passé, ni pourcentage', (tester) async {
+      await ouvrir(tester, 1);
+      expect(find.text('1 titre en commun'), findsOneWidget);
+      expect(find.textContaining('%'), findsNothing);
+      expect(find.textContaining('de séries et de films'), findsNothing);
+    });
+
+    testWidgets('rien en commun, ou sa propre fiche : pas de bouton', (
+      tester,
+    ) async {
+      await ouvrir(tester, 0);
+      expect(find.textContaining('en commun'), findsNothing);
+      await ouvrir(tester, 12, id: 1);
+      expect(find.textContaining('en commun'), findsNothing);
+    });
+  });
+
   group('lien reçu', () {
     Reseau reseau({bool abonne = false, int id = 2}) => Reseau({
       '/utilisateurs/par-pseudo/Jean Noël': profil(
@@ -234,7 +268,6 @@ void main() {
         abonne: abonne,
         series: [titre(1, 'Dark')],
       ),
-      '/utilisateurs/$id/compatibilite': compat,
       '/utilisateurs/$id/abonner': {'statut': 'ok'},
     })..brancher();
 
@@ -397,6 +430,7 @@ void main() {
       }).brancher();
       await monter(tester, const EcranStory(idUtilisateur: 1));
       expect(find.text('Mes séries préférées'), findsOneWidget);
+      expect(find.text('13 j 3 h  de séries et de films'), findsOneWidget);
       expect(
         tester.widget<CodeQr>(find.byType(CodeQr)).donnees,
         endsWith('?i=1'),
@@ -429,7 +463,11 @@ void main() {
       tester,
     ) async {
       final p = ProfilPublic.depuisJson(
-        profil(series: [titre(1, 'Dark')], films: [titre(7, 'Heat', 'film')]),
+        profil(
+          id: 1,
+          series: [titre(1, 'Dark')],
+          films: [titre(7, 'Heat', 'film')],
+        ),
       );
       await tester.binding.setSurfaceSize(const Size(400, 700));
       addTearDown(() => tester.binding.setSurfaceSize(null));

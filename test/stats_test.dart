@@ -12,7 +12,7 @@ import 'package:syncwatch_mobile/modeles/modeles.dart';
 import 'package:syncwatch_mobile/theme.dart';
 import 'package:syncwatch_mobile/util/format.dart';
 import 'package:syncwatch_mobile/widgets/affiche_tmdb.dart';
-import 'package:syncwatch_mobile/widgets/graphiques_stats.dart';
+import 'package:syncwatch_mobile/widgets/calendrier_activite.dart';
 
 Map<String, Object?> stats({
   int minutes = 330,
@@ -20,8 +20,6 @@ Map<String, Object?> stats({
   int episodes = 5,
   int films = 1,
   int rattrapes = 0,
-  double? ecartTmdb = -0.8,
-  Map<String, int> statuts = const {'terminee': 2, 'en_cours': 3, 'a_voir': 9},
 }) => {
   'minutes': minutes,
   'minutes_precedentes': avant,
@@ -29,29 +27,14 @@ Map<String, Object?> stats({
   'films': films,
   'series': 2,
   'episodes_rattrapes': rattrapes,
-  'unite': 'jour',
-  'activite': [
-    for (var j = 16; j <= 22; j++)
-      {
-        'debut': '2026-12-$j',
-        'episodes': j == 20 ? episodes : 0,
-        'films': j == 20 ? films : 0,
-        'minutes': j == 20 ? minutes : 0,
-      },
-  ],
-  'jour_prefere': 7,
-  'rythme': {
-    'jours_consecutifs': 3,
-    'record_consecutifs': 12,
-    'meilleur_jour': {
+  'calendrier': [
+    {
       'jour': '2026-12-20',
       'visionnages': 6,
       'minutes': minutes,
+      'titres': ['Heat', 'The Bear'],
     },
-    'calendrier': [
-      {'jour': '2026-12-20', 'visionnages': 6, 'minutes': minutes},
-    ],
-  },
+  ],
   'titres': [
     {
       'type': 'serie',
@@ -74,34 +57,15 @@ Map<String, Object?> stats({
   'acteurs': [
     {'id_acteur': 1, 'nom': 'Jeremy Allen White', 'photo': null, 'titres': 2},
   ],
-  'notes': {
-    'repartition': [0, 0, 0, 0, 1, 0, 2, 4, 1, 1],
-    'total': 9,
-    'moyenne': 7.8,
-    'ecart_tmdb': ecartTmdb,
-  },
-  'statuts': statuts,
 };
 
 Map<String, Object?> vides() => {
-  ...stats(minutes: 0, avant: 0, episodes: 0, films: 0, statuts: const {}),
+  ...stats(minutes: 0, avant: 0, episodes: 0, films: 0),
   'series': 0,
-  'jour_prefere': null,
-  'rythme': {
-    'jours_consecutifs': 0,
-    'record_consecutifs': 0,
-    'meilleur_jour': null,
-    'calendrier': <Object>[],
-  },
+  'calendrier': <Object>[],
   'titres': <Object>[],
   'genres': <Object>[],
   'acteurs': <Object>[],
-  'notes': {
-    'repartition': List.filled(10, 0),
-    'total': 0,
-    'moyenne': null,
-    'ecart_tmdb': null,
-  },
 };
 
 final demandes = <String>[];
@@ -159,22 +123,24 @@ void main() {
     await ouvrir(tester);
 
     expect(demandes, ['30j/tout']);
-    expect(find.text('5 h 30'), findsWidgets);
+    expect(
+      find.text('Ces 30 derniers jours, tu as regardé'),
+      findsOneWidget,
+    );
+    expect(find.text('5 h 30'), findsOneWidget);
+    expect(find.text('de séries et de films'), findsOneWidget);
     expect(
       find.text('2 h 10 de plus que les 30 jours d’avant'),
       findsOneWidget,
     );
-    expect(find.text('Tu regardes surtout le dimanche.'), findsOneWidget);
-    expect(find.text('The Bear'), findsOneWidget);
-    expect(find.text('24 %'), findsOneWidget);
-    expect(find.text('Jeremy Allen White'), findsOneWidget);
-    expect(find.text('9 notes · ★ 7,8 en moyenne'), findsOneWidget);
-    expect(
-      find.text('Tu notes dur : 0,8 point sous la moyenne TMDB.'),
-      findsOneWidget,
-    );
-    // les 9 séries « À voir » ne sont pas commencées
-    expect(find.text('2 terminées sur 5 commencées'), findsOneWidget);
+    // ce qu'on a regardé d'abord, quand ensuite, puis les goûts
+    final blocs = [
+      find.text('The Bear'),
+      find.byType(CalendrierActivite),
+      find.text('24 %'),
+      find.text('Jeremy Allen White'),
+    ].map((bloc) => tester.getTopLeft(bloc).dy).toList();
+    expect(blocs, [...blocs]..sort());
   });
 
   testWidgets('les deux filtres se combinent', (tester) async {
@@ -183,8 +149,14 @@ void main() {
     await toucher(tester, find.text('12 mois'));
     await toucher(tester, find.widgetWithText(ChoiceChip, 'Films'));
     expect(demandes, ['30j/tout', '12m/tout', '12m/film']);
-    // plus rien qui parle d'épisodes dans le résumé
+    // plus rien qui parle de séries ni d'épisodes dans le résumé
+    expect(find.text('de films'), findsOneWidget);
     expect(find.text('épisodes'), findsNothing);
+
+    await toucher(tester, find.widgetWithText(ChoiceChip, 'Séries'));
+    expect(find.text('de séries'), findsOneWidget);
+    await toucher(tester, find.text('Tout').first);
+    expect(find.text('Depuis le début, tu as regardé'), findsOneWidget);
   });
 
   testWidgets('revenir à un filtre déjà vu ne rappelle pas l\'API', (
@@ -275,18 +247,28 @@ void main() {
     expect(adresses.last, '/stats/titres?periode=12m&type=tout&id_acteur=1');
   });
 
-  testWidgets('période vide : un mot, pas des graphiques à zéro', (
+  testWidgets('période vide : un mot, et le calendrier s\'il a de quoi', (
     tester,
   ) async {
-    doubler((_) => vides());
+    doubler(
+      (f) => f.startsWith('7j')
+          ? {...vides(), 'calendrier': stats()['calendrier']}
+          : vides(),
+    );
     await ouvrir(tester);
     expect(
-      find.textContaining('rien regardé ces 30 derniers jours'),
+      find.text('Tu n’as rien regardé ces 30 derniers jours.'),
       findsOneWidget,
     );
-    expect(find.byType(GraphiqueActivite), findsNothing);
+    expect(find.text('Les plus regardés'), findsNothing);
     expect(find.byType(CalendrierActivite), findsNothing);
-    expect(find.byType(GraphiqueNotes), findsNothing);
+
+    await toucher(tester, find.text('7 jours'));
+    expect(
+      find.text('Tu n’as rien regardé ces 7 derniers jours.'),
+      findsOneWidget,
+    );
+    expect(find.byType(CalendrierActivite), findsOneWidget);
   });
 
   testWidgets('les épisodes rattrapés sont expliqués', (tester) async {
@@ -296,25 +278,12 @@ void main() {
     await ouvrir(tester);
     expect(find.textContaining('Sans compter'), findsOneWidget);
     await toucher(tester, find.text('Tout').first);
-    expect(find.textContaining('absents du graphique'), findsOneWidget);
+    expect(find.textContaining('absents du calendrier'), findsOneWidget);
   });
 
-  testWidgets('toucher une barre donne son détail', (tester) async {
-    doubler((_) => stats());
-    await ouvrir(tester);
-    final cadre = tester.getRect(find.byType(GraphiqueActivite));
-    // cinquième barre sur sept : le dimanche 20
-    await tester.tapAt(
-      Offset(cadre.left + cadre.width * 4.5 / 7, cadre.center.dy),
-    );
-    await tester.pump();
-    expect(
-      find.text('dimanche 20 déc. · 5 ép. · 1 film · 5 h 30'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('toucher un jour du calendrier donne son détail', (tester) async {
+  testWidgets('toucher un jour du calendrier dit ce qui a été vu', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: themeSyncWatch(),
@@ -330,6 +299,7 @@ void main() {
                     'jour': '2026-12-20',
                     'visionnages': 6,
                     'minutes': 330,
+                    'titres': ['Heat', 'The Bear'],
                   }),
                 ],
               ),
@@ -351,20 +321,13 @@ void main() {
     await tester.tapAt(grille.topLeft + Offset(24.5 * pas, 6.5 * pas));
     await tester.pump();
     expect(find.text('dimanche 20 déc. · 6 vus · 5 h 30'), findsOneWidget);
-  });
+    expect(find.text('Heat, The Bear'), findsOneWidget);
 
-  testWidgets('changer de période en pleine animation ne déborde pas', (
-    tester,
-  ) async {
-    // des épisodes seuls, puis des films : les barres n'ont plus le même
-    // découpage, et l'ancienne hauteur ne vaut plus rien pour la nouvelle
-    doubler((f) => f.startsWith('12m') ? stats(films: 40) : stats(films: 0));
-    await ouvrir(tester);
-    await tester.tap(find.text('12 mois'));
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 40));
-      expect(tester.takeException(), isNull);
-    }
+    // la veille, rien
+    await tester.tapAt(grille.topLeft + Offset(24.5 * pas, 5.5 * pas));
+    await tester.pump();
+    expect(find.text('samedi 19 déc.'), findsOneWidget);
+    expect(find.text('Rien de vu'), findsOneWidget);
   });
 
   for (final (nom, taille, texte) in [
@@ -379,13 +342,11 @@ void main() {
     });
   }
 
-  test('durées longues et décimales à la française', () {
+  test('durées longues à la française', () {
     expect(formatDureeLongue(45), '45 min');
     expect(formatDureeLongue(320), '5 h 20');
     expect(formatDuree(189), '3 h 09');
     expect(formatDureeLongue(24 * 60), '1 j');
     expect(formatDureeLongue(86 * 60), '3 j 14 h');
-    expect(formatDecimal(7.8), '7,8');
-    expect(formatDecimal(1), '1');
   });
 }

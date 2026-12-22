@@ -47,12 +47,6 @@ String formatDureeLongue(int minutes) {
   return h == 0 ? '$j j' : '$j j $h h';
 }
 
-/// « 7,8 », « 7 » : une décimale au plus, à la française.
-String formatDecimal(double valeur) => valeur
-    .toStringAsFixed(1)
-    .replaceFirst(RegExp(r'\.0$'), '')
-    .replaceFirst('.', ',');
-
 /// « lundi » pour 1, « dimanche » pour 7.
 String nomJour(int jourSemaine) => _joursSemaine[jourSemaine - 1];
 

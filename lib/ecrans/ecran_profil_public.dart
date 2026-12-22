@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../api/client_api.dart';
 import '../api/session.dart';
-import '../util/format.dart';
 import '../widgets/squelette.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
@@ -22,7 +21,7 @@ import 'ecran_collection.dart';
 import 'ecran_communaute.dart';
 import 'ecran_fiche_film.dart';
 import 'ecran_fiche_serie.dart';
-import 'ecran_liste_resultats.dart'; // ouvrirFiche
+import 'ecran_liste_resultats.dart';
 
 const _moisPleins = [
   'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
@@ -56,7 +55,6 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
   late final Future<List<ResultatRecherche>> _films = _chargerFilms();
   late final Future<List<AvisProfil>> _avis = _chargerAvis();
   late Future<List<CollectionResume>> _collections = _chargerCollections();
-  late final Future<Compatibilite> _compat = _chargerCompat();
   late ProfilPublic? _p = widget.profil;
 
   /// On peut ouvrir son propre lien : on se voit alors comme les autres nous
@@ -119,10 +117,6 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
     }
   }
 
-  Future<Compatibilite> _chargerCompat() async => Compatibilite.depuisJson(
-      await api.get('/utilisateurs/${widget.idUtilisateur}/compatibilite')
-          as Map<String, dynamic>);
-
   Future<void> _basculerAbonnement(ProfilPublic p) async {
     final avant = p.estAbonne;
     setState(() {
@@ -159,6 +153,20 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
             idUtilisateur: p.idUtilisateur,
             titre: 'Communauté de ${p.pseudo}',
             abonnesDabord: abonnes)));
+  }
+
+  void _ouvrirEnCommun(ProfilPublic p) {
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => EcranListeResultats.paginee(
+            titre: 'En commun avec ${p.pseudo}',
+            // une seule page ; la forme paginée sait relancer après un échec
+            chargerPage: (page) async => page > 1
+                ? const []
+                : [
+                    for (final t in await api.get(
+                        '/utilisateurs/${p.idUtilisateur}/en-commun') as List)
+                      ResultatRecherche.depuisJson(t as Map<String, dynamic>)
+                  ])));
   }
 
   void _ouvrirAvis(AvisProfil a) {
@@ -233,35 +241,18 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
           child: Text('Membre depuis ${_moisPleins[p.dateInscription.month - 1]} '
               '${p.dateInscription.year}', style: typo.bodySmall),
         ),
-        if (p.vitrine.minutes > 0) ...[
-          const SizedBox(height: 14),
-          Text.rich(
-            TextSpan(children: [
-              TextSpan(
-                  text: formatDureeLongue(p.vitrine.minutes),
-                  style: typo.titleMedium
-                      ?.copyWith(color: CouleursSW.accentSecondaire)),
-              TextSpan(text: '  devant l’écran', style: typo.bodySmall),
-            ]),
-            textAlign: TextAlign.center,
-          ),
-        ],
         if (p.vitrine.genres.isNotEmpty) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           GenresVitrine(genres: p.vitrine.genres),
         ],
-        if (!_cestMoi) FutureBuilder<Compatibilite>(
-          future: _compat,
-          builder: (_, snap) {
-            final c = snap.data;
-            if (c == null || !c.pertinent) return const SizedBox(height: 18);
-            return Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Center(child: _ChipCompatibilite(compat: c)),
-            );
-          },
-        ),
-        const SizedBox(height: 18),
+        if (!_cestMoi && p.titresEnCommun > 0) ...[
+          const SizedBox(height: 14),
+          Center(
+            child: _BoutonEnCommun(
+                nombre: p.titresEnCommun, surTape: () => _ouvrirEnCommun(p)),
+          ),
+        ],
+        const SizedBox(height: 22),
         if (!_cestMoi) ...[
           _BoutonSuivrePlein(
               abonne: p.estAbonne, enCours: _enCours, surTape: () => _basculerAbonnement(p)),
@@ -394,27 +385,29 @@ class _BoutonSuivrePlein extends StatelessWidget {
   }
 }
 
-class _ChipCompatibilite extends StatelessWidget {
-  final Compatibilite compat;
-  const _ChipCompatibilite({required this.compat});
+/// « 14 titres en commun » : un sujet de discussion, à ouvrir d'un geste.
+class _BoutonEnCommun extends StatelessWidget {
+  final int nombre;
+  final VoidCallback surTape;
+  const _BoutonEnCommun({required this.nombre, required this.surTape});
 
   @override
   Widget build(BuildContext context) {
-    final typo = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: CouleursSW.accent.withValues(alpha: .15),
-        borderRadius: BorderRadius.circular(14),
+    final style = Theme.of(context).textTheme.titleMedium;
+    return TextButton(
+      onPressed: surTape,
+      style: TextButton.styleFrom(
+        backgroundColor: CouleursSW.accent.withValues(alpha: .15),
+        padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      child: Column(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('${compat.pourcentage}% compatible',
-              style: typo.titleMedium?.copyWith(
-                  color: CouleursSW.accent, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 2),
-          Text(compat.detail, style: typo.labelSmall),
+          Text('$nombre titre${nombre > 1 ? 's' : ''} en commun',
+              style: style?.copyWith(color: CouleursSW.accent)),
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right, size: 20, color: CouleursSW.accent),
         ],
       ),
     );

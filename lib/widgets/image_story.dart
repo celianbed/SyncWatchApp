@@ -80,7 +80,7 @@ class ImageStory extends StatelessWidget {
                                 ),
                               ),
                               TextSpan(
-                                text: '  devant l’écran',
+                                text: '  de séries et de films',
                                 style: typo.bodySmall?.copyWith(
                                   color: CouleursSW.texte,
                                 ),
@@ -102,7 +102,7 @@ class ImageStory extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  [for (final g in vitrine.genres) g.libelle].join('  ·  '),
+                  vitrine.genres.join('  ·  '),
                   style: typo.bodySmall?.copyWith(
                     color: Colors.white.withValues(alpha: .8),
                   ),
