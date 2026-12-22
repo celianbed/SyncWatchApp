@@ -15,6 +15,7 @@ import '../widgets/squelette.dart';
 import '../widgets/verre.dart';
 import 'ecran_fiche_film.dart';
 import 'ecran_fiche_serie.dart';
+import 'ecran_liste_resultats.dart';
 
 /// (valeur de l'API, libellé du filtre, « sur… », « que… » pour comparer)
 const _periodes = [
@@ -124,6 +125,30 @@ class _EcranStatsState extends State<EcranStats> with RafraichitSiPerime {
     ),
   );
 
+  /// Les titres derrière un genre ou un acteur, avec les filtres affichés.
+  void _ouvrirTitres(String titre, String filtre, int id) {
+    final params = {
+      'periode': _periodes[_periode].$1,
+      'type': _types[_type].$1,
+      filtre: '$id',
+    };
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => EcranListeResultats.paginee(
+          titre: titre,
+          // une seule page ; la forme paginée sait relancer après un échec
+          chargerPage: (page) async => page > 1
+              ? const []
+              : [
+                  for (final t
+                      in await api.get('/stats/titres', params: params) as List)
+                    ResultatRecherche.depuisJson(t as Map<String, dynamic>),
+                ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
@@ -187,6 +212,7 @@ class _EcranStatsState extends State<EcranStats> with RafraichitSiPerime {
                     periode: _periode,
                     type: _types[_type].$1,
                     surOuvrir: _ouvrir,
+                    surFiltre: _ouvrirTitres,
                   ),
                 ),
               ),
@@ -202,11 +228,13 @@ class _Contenu extends StatelessWidget {
   final int periode;
   final String type;
   final ValueChanged<TitreRegarde> surOuvrir;
+  final void Function(String titre, String filtre, int id) surFiltre;
   const _Contenu({
     required this.stats,
     required this.periode,
     required this.type,
     required this.surOuvrir,
+    required this.surFiltre,
   });
 
   @override
@@ -288,7 +316,10 @@ class _Contenu extends StatelessWidget {
               children: [
                 for (final (i, g) in s.genres.indexed) ...[
                   if (i > 0) const SizedBox(height: 14),
-                  _LigneGenre(libelle: g.libelle, part: g.part),
+                  _LigneGenre(
+                    genre: g,
+                    surTape: () => surFiltre(g.libelle, 'id_genre', g.idGenre),
+                  ),
                 ],
               ],
             ),
@@ -296,7 +327,13 @@ class _Contenu extends StatelessWidget {
         if (s.acteurs.isNotEmpty) ...[
           const _TitreSection('Les acteurs que tu vois le plus'),
           _Rangee(
-            enfants: [for (final a in s.acteurs) _CarteActeur(acteur: a)],
+            enfants: [
+              for (final a in s.acteurs)
+                _CarteActeur(
+                  acteur: a,
+                  surTape: () => surFiltre(a.nom, 'id_acteur', a.idActeur),
+                ),
+            ],
           ),
         ],
         if (totalNotes > 0)
@@ -583,34 +620,39 @@ class _CarteTitre extends StatelessWidget {
 }
 
 class _LigneGenre extends StatelessWidget {
-  final String libelle;
-  final int part;
-  const _LigneGenre({required this.libelle, required this.part});
+  final GenreRegarde genre;
+  final VoidCallback surTape;
+  const _LigneGenre({required this.genre, required this.surTape});
 
   @override
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
-    return Column(
+    final contenu = Column(
       children: [
         Row(
           children: [
             Expanded(
               child: Text(
-                libelle,
+                genre.libelle,
                 style: typo.bodySmall?.copyWith(color: CouleursSW.texte),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             const SizedBox(width: 12),
-            Text('$part %', style: typo.bodySmall),
+            Text('${genre.part} %', style: typo.bodySmall),
+            const Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: CouleursSW.texteSecondaire,
+            ),
           ],
         ),
         const SizedBox(height: 6),
         ClipRRect(
           borderRadius: BorderRadius.circular(3),
           child: LinearProgressIndicator(
-            value: part / 100,
+            value: genre.part / 100,
             minHeight: 6,
             color: CouleursSW.accent,
             backgroundColor: CouleursStats.vide,
@@ -618,18 +660,27 @@ class _LigneGenre extends StatelessWidget {
         ),
       ],
     );
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: surTape,
+        child: contenu,
+      ),
+    );
   }
 }
 
 class _CarteActeur extends StatelessWidget {
   final ActeurRegarde acteur;
-  const _CarteActeur({required this.acteur});
+  final VoidCallback surTape;
+  const _CarteActeur({required this.acteur, required this.surTape});
 
   @override
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
     final url = urlImageTmdb(acteur.photo, largeur: 185);
-    return SizedBox(
+    final contenu = SizedBox(
       width: 84,
       child: Column(
         children: [
@@ -654,6 +705,14 @@ class _CarteActeur extends StatelessWidget {
           ),
           Text('${acteur.titres} titres', style: typo.labelSmall),
         ],
+      ),
+    );
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: surTape,
+        child: contenu,
       ),
     );
   }

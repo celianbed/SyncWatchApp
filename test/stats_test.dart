@@ -11,6 +11,7 @@ import 'package:syncwatch_mobile/ecrans/ecran_stats.dart';
 import 'package:syncwatch_mobile/modeles/modeles.dart';
 import 'package:syncwatch_mobile/theme.dart';
 import 'package:syncwatch_mobile/util/format.dart';
+import 'package:syncwatch_mobile/widgets/affiche_tmdb.dart';
 import 'package:syncwatch_mobile/widgets/graphiques_stats.dart';
 
 Map<String, Object?> stats({
@@ -62,8 +63,13 @@ Map<String, Object?> stats({
     },
   ],
   'genres': [
-    {'libelle': 'Drame', 'minutes': 330, 'part': 100},
-    {'libelle': 'Science-Fiction & Fantastique', 'minutes': 80, 'part': 24},
+    {'id_genre': 18, 'libelle': 'Drame', 'minutes': 330, 'part': 100},
+    {
+      'id_genre': 10765,
+      'libelle': 'Science-Fiction & Fantastique',
+      'minutes': 80,
+      'part': 24,
+    },
   ],
   'acteurs': [
     {'id_acteur': 1, 'nom': 'Jeremy Allen White', 'photo': null, 'titres': 2},
@@ -164,16 +170,11 @@ void main() {
     expect(find.text('Jeremy Allen White'), findsOneWidget);
     expect(find.text('9 notes · ★ 7,8 en moyenne'), findsOneWidget);
     expect(
-      find.text(
-        'Tu notes dur : 0,8 point sous la moyenne TMDB.',
-      ),
+      find.text('Tu notes dur : 0,8 point sous la moyenne TMDB.'),
       findsOneWidget,
     );
     // les 9 séries « À voir » ne sont pas commencées
-    expect(
-      find.text('2 terminées sur 5 commencées'),
-      findsOneWidget,
-    );
+    expect(find.text('2 terminées sur 5 commencées'), findsOneWidget);
   });
 
   testWidgets('les deux filtres se combinent', (tester) async {
@@ -241,6 +242,37 @@ void main() {
     panne = false;
     await toucher(tester, find.text('Réessayer'));
     expect(find.text('The Bear'), findsOneWidget);
+  });
+
+  testWidgets('toucher un genre ou un acteur montre ses titres, avec les '
+      'filtres en cours', (tester) async {
+    final adresses = <String>[];
+    api = ClientApi(
+      client: MockClient((requete) async {
+        adresses.add('${requete.url}'.replaceFirst(ClientApi.urlBase, ''));
+        return http.Response(
+          jsonEncode(
+            requete.url.path == '/stats/titres' ? (stats()['titres']) : stats(),
+          ),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    await ouvrir(tester);
+    await toucher(tester, find.text('12 mois'));
+
+    await tester.tap(find.text('Drame'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Drame'), findsOneWidget);
+    expect(find.byType(AfficheTmdb), findsOneWidget);
+    expect(adresses.last, '/stats/titres?periode=12m&type=tout&id_genre=18');
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jeremy Allen White'));
+    await tester.pumpAndSettle();
+    expect(adresses.last, '/stats/titres?periode=12m&type=tout&id_acteur=1');
   });
 
   testWidgets('période vide : un mot, pas des graphiques à zéro', (

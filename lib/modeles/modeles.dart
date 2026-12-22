@@ -17,12 +17,16 @@ class Utilisateur {
   final String? avatar;
   final DateTime dateInscription;
 
+  /// La page web du profil est ouverte à qui a le lien. Faux par défaut.
+  final bool profilPartage;
+
   Utilisateur.depuisJson(Map<String, dynamic> json)
       : id = json['id_utilisateur'] as int,
         adresseMail = json['adresse_mail'] as String,
         pseudo = json['pseudo'] as String,
         avatar = json['avatar'] as String?,
-        dateInscription = _dateHeure(json['date_inscription']);
+        dateInscription = _dateHeure(json['date_inscription']),
+        profilPartage = json['profil_partage'] as bool? ?? false;
 }
 
 /// Ligne d'utilisateur (recherche, abonnés, abonnements). `estAbonne` est mutable
@@ -62,6 +66,7 @@ class ProfilPublic {
   final int nbFilms;
   bool estAbonne;
   final bool meSuit;
+  final Vitrine vitrine;
 
   ProfilPublic.depuisJson(Map<String, dynamic> json)
       : idUtilisateur = json['id_utilisateur'] as int,
@@ -73,9 +78,61 @@ class ProfilPublic {
         nbSeries = json['nb_series'] as int,
         nbFilms = json['nb_films'] as int? ?? 0,
         estAbonne = json['est_abonne'] as bool,
-        meSuit = json['me_suit'] as bool;
+        meSuit = json['me_suit'] as bool,
+        vitrine = Vitrine.depuisJson(
+            json['vitrine'] as Map<String, dynamic>? ?? const {});
 
   bool get estAmi => estAbonne && meSuit;
+}
+
+/// Un genre et sa part du temps passé, de 0 à 100.
+class GenreRegarde {
+  final int idGenre;
+  final String libelle;
+  final int part;
+
+  GenreRegarde.depuisJson(Map<String, dynamic> json)
+      : idGenre = json['id_genre'] as int,
+        libelle = json['libelle'] as String,
+        part = json['part'] as int;
+}
+
+/// Les titres mis en avant en haut d'un profil, dans l'ordre choisi.
+class Epingles {
+  /// Trois séries et trois films : la même borne que l'API.
+  static const maximum = 3;
+
+  final List<ResultatRecherche> series;
+  final List<ResultatRecherche> films;
+
+  const Epingles({this.series = const [], this.films = const []});
+
+  Epingles.depuisJson(Map<String, dynamic> json)
+      : series = _liste(json['series']),
+        films = _liste(json['films']);
+
+  static List<ResultatRecherche> _liste(Object? json) => [
+        for (final r in json as List? ?? const [])
+          ResultatRecherche.depuisJson(r as Map<String, dynamic>)
+      ];
+
+  bool get vide => series.isEmpty && films.isEmpty;
+}
+
+/// Le haut d'un profil : temps passé, genres favoris, titres épinglés.
+class Vitrine {
+  final int minutes;
+  final List<GenreRegarde> genres;
+  final Epingles epingles;
+
+  Vitrine.depuisJson(Map<String, dynamic> json)
+      : minutes = json['minutes'] as int? ?? 0,
+        genres = [
+          for (final g in json['genres'] as List? ?? const [])
+            GenreRegarde.depuisJson(g as Map<String, dynamic>)
+        ],
+        epingles = Epingles.depuisJson(
+            json['epingles'] as Map<String, dynamic>? ?? const {});
 }
 
 /// Où en est une personne suivie sur une série commune.
@@ -568,12 +625,14 @@ class TitreRegarde {
 }
 
 class ActeurRegarde {
+  final int idActeur;
   final String nom;
   final String? photo;
   final int titres;
 
   ActeurRegarde.depuisJson(Map<String, dynamic> json)
-      : nom = json['nom'] as String,
+      : idActeur = json['id_acteur'] as int,
+        nom = json['nom'] as String,
         photo = json['photo'] as String?,
         titres = json['titres'] as int;
 }
@@ -594,7 +653,7 @@ class StatsDetail {
   final JourActif? meilleurJour;
   final List<JourActif> calendrier;
   final List<TitreRegarde> titres;
-  final List<({String libelle, int part})> genres;
+  final List<GenreRegarde> genres;
   final List<ActeurRegarde> acteurs;
   final List<int> notes; // 10 valeurs : nombre de notes à 1, à 2… à 10
   final double? noteMoyenne;
@@ -630,7 +689,7 @@ class StatsDetail {
         ],
         genres = [
           for (final g in json['genres'] as List)
-            (libelle: g['libelle'] as String, part: g['part'] as int)
+            GenreRegarde.depuisJson(g as Map<String, dynamic>)
         ],
         acteurs = [
           for (final a in json['acteurs'] as List)
@@ -744,8 +803,12 @@ class ElementCollection {
 class CollectionDetail extends CollectionResume {
   final List<ElementCollection> elements;
 
+  /// Lien web de la collection. null tant qu'elle est privée.
+  final String? lien;
+
   CollectionDetail.depuisJson(super.json)
-      : elements = [
+      : lien = json['lien'] as String?,
+        elements = [
           for (final e in json['elements'] as List)
             ElementCollection.depuisJson(e as Map<String, dynamic>)
         ],
