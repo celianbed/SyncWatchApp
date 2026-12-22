@@ -1,7 +1,8 @@
 # SyncWatch App — consignes pour Claude
 
 App Flutter (iOS) de SyncWatch. Elle consomme l'API du dépôt
-`../SyncWatchAPI`, en prod sur `https://syncwatch-b3tv.onrender.com`. Le README
+`../SyncWatchAPI`, en prod sur `https://api.syncwatch.fr` (les versions 1.3
+et avant appellent encore `syncwatch-b3tv.onrender.com` : ne jamais la couper). Le README
 détaille la configuration iOS (push, Sign in with Apple, Google Sign-In).
 
 ## Langue et conventions

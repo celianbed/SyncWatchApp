@@ -51,7 +51,7 @@ String _messageErreur(http.Response reponse) {
 
 class ClientApi {
   static const urlBase = String.fromEnvironment('SYNCWATCH_API',
-      defaultValue: 'https://syncwatch-b3tv.onrender.com');
+      defaultValue: 'https://api.syncwatch.fr');
 
   String? jeton;
 
