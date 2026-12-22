@@ -35,5 +35,26 @@ String formatRelatif(DateTime date) {
 String formatDuree(int minutes) {
   final h = minutes ~/ 60, min = minutes % 60;
   if (h == 0) return '$min min';
-  return min == 0 ? '$h h' : '$h h $min';
+  return min == 0 ? '$h h' : '$h h ${min.toString().padLeft(2, '0')}';
 }
+
+/// « 45 min », « 5 h 20 », puis « 3 j 14 h » : pour les cumuls, où des
+/// centaines d'heures ne disent plus rien.
+String formatDureeLongue(int minutes) {
+  if (minutes < 24 * 60) return formatDuree(minutes);
+  final heures = (minutes / 60).round();
+  final j = heures ~/ 24, h = heures % 24;
+  return h == 0 ? '$j j' : '$j j $h h';
+}
+
+/// « 7,8 », « 7 » : une décimale au plus, à la française.
+String formatDecimal(double valeur) => valeur
+    .toStringAsFixed(1)
+    .replaceFirst(RegExp(r'\.0$'), '')
+    .replaceFirst('.', ',');
+
+/// « lundi » pour 1, « dimanche » pour 7.
+String nomJour(int jourSemaine) => _joursSemaine[jourSemaine - 1];
+
+/// « janv. » pour 1, « déc. » pour 12.
+String nomMoisCourt(int mois) => _mois[mois - 1];

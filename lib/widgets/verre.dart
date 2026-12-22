@@ -163,6 +163,70 @@ class BoutonDiscretVerre extends StatelessWidget {
   }
 }
 
+/// Choix entre quelques options courtes : le sélecteur natif en verre sur
+/// iOS 26, le même dessiné par Flutter sinon.
+class SelecteurVerre extends StatelessWidget {
+  final List<String> libelles;
+  final int choisi;
+  final ValueChanged<int> surChoix;
+
+  const SelecteurVerre({
+    super.key,
+    required this.libelles,
+    required this.choisi,
+    required this.surChoix,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (verreNatif) {
+      return CNSegmentedControl(
+        labels: libelles,
+        selectedIndex: choisi,
+        onValueChanged: surChoix,
+      );
+    }
+    final typo = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: CouleursSW.surface,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          for (final (i, libelle) in libelles.indexed)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: i == choisi,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => surChoix(i),
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    decoration: BoxDecoration(
+                      color: i == choisi ? CouleursSW.accent : null,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Text(
+                      libelle,
+                      style: typo.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: i == choisi ? Colors.white : null,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Une entrée de menu « … ».
 class EntreeMenu<T> {
   final String libelle;
