@@ -23,9 +23,13 @@ détaille la configuration iOS (push, Sign in with Apple, Google Sign-In).
 - Version de publication :
   1. incrémenter le numéro de build dans `pubspec.yaml` (`version: 1.1.0+N`),
      et la version elle-même pour une nouvelle version publique ;
-  2. lancer `flutter build ipa --release`, qui produit
+  2. vider ce que le simulateur a laissé :
+     `rm -rf build/native_assets/ios .dart_tool/flutter_build`. Sans ça, l'IPA
+     reprend l'`objective_c.framework` du simulateur et Apple le refuse
+     (erreurs 91169 et 90208, build 21) ;
+  3. lancer `flutter build ipa --release`, qui produit
      `build/ios/ipa/syncwatch_mobile.ipa` ;
-  3. l'envoi sur App Store Connect (Transporter) est fait par l'utilisateur.
+  4. l'envoi sur App Store Connect (Transporter) est fait par l'utilisateur.
 
 ## Architecture
 
