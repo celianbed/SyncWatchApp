@@ -14,7 +14,7 @@ charte graphique et maquettes Figma (dark, Sora/Inter).
 ## Lancer en local
 
 ```bash
-flutter run                      # API en prod (https://syncwatch-b3tv.onrender.com)
+flutter run                      # API en prod (https://api.syncwatch.fr)
 flutter run --dart-define=SYNCWATCH_API=http://127.0.0.1:8000   # API locale
 ```
 
@@ -23,7 +23,7 @@ L'app vise le simulateur iOS ; l'URL de l'API se change au lancement via
 
 ## Configuration iOS
 
-Trois choses ne vivent pas dans le code et doivent être en place avant de
+Quatre choses ne vivent pas dans le code et doivent être en place avant de
 compiler pour un vrai appareil :
 
 - **Notifications** — la capability *Push Notifications* passe par
@@ -32,6 +32,15 @@ compiler pour un vrai appareil :
   console Firebase, sans quoi FCM ne peut rien remettre à APNs.
 - **Sign in with Apple** — capability déclarée dans le même fichier
   d'entitlements, et à activer sur l'App ID dans le portail Apple Developer.
+- **Liens universels** — `applinks:syncwatch.fr` dans les entitlements ; la
+  capability *Associated Domains* doit être activée sur l'App ID. iOS vérifie
+  l'association auprès de l'API (`/.well-known/apple-app-site-association`).
+  Le simulateur ne teste que le schéma `syncwatch://` :
+
+  ```bash
+  xcrun simctl openurl booted 'syncwatch://u/pseudo?i=1'
+  ```
+
 - **Google Sign-In** — dépend de deux clés d'`Info.plist` dérivées de
   `GoogleService-Info.plist`. Après tout changement de projet Firebase :
 

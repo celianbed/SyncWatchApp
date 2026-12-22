@@ -102,7 +102,8 @@ class SessionLocale extends Session {
   }
 
   @override
-  Future<void> mettreAJourProfil({String? pseudo, String? avatar}) async {
+  Future<void> mettreAJourProfil(
+      {String? pseudo, String? avatar, bool? profilPartage}) async {
     profilMisAJour = true;
     avatarEnvoye = avatar;
   }

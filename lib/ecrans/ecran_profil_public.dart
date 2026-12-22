@@ -1,8 +1,11 @@
 // Profil public d'un utilisateur : header, bouton Suivre, compteurs (cliquables
 // vers la communauté), séries suivies et derniers avis.
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../api/client_api.dart';
+import '../api/session.dart';
+import '../util/format.dart';
 import '../widgets/squelette.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
@@ -12,7 +15,9 @@ import '../widgets/moderation.dart';
 import '../widgets/badge_ami.dart';
 import '../widgets/chargeur_async.dart';
 import '../widgets/collections.dart';
+import '../widgets/feuille_verre.dart';
 import '../widgets/rangee_resultats.dart';
+import '../widgets/vitrine.dart';
 import 'ecran_collection.dart';
 import 'ecran_communaute.dart';
 import 'ecran_fiche_film.dart';
@@ -26,21 +31,57 @@ const _moisPleins = [
 
 class EcranProfilPublic extends StatefulWidget {
   final int idUtilisateur;
-  const EcranProfilPublic({super.key, required this.idUtilisateur});
+
+  /// Déjà chargé par un lien, qui l'a cherché par pseudo : inutile de le relire.
+  final ProfilPublic? profil;
+
+  /// Ouvert par une invitation : on propose tout de suite de suivre.
+  final bool invitation;
+  const EcranProfilPublic(
+      {super.key,
+      required this.idUtilisateur,
+      this.profil,
+      this.invitation = false});
 
   @override
   State<EcranProfilPublic> createState() => _EcranProfilPublicState();
 }
 
 class _EcranProfilPublicState extends State<EcranProfilPublic> {
-  late Future<ProfilPublic> _profil = _chargerProfil();
+  late Future<ProfilPublic> _profil = switch (widget.profil) {
+    final p? => Future.value(p),
+    null => _chargerProfil(),
+  };
   late final Future<List<ResultatRecherche>> _series = _chargerSeries();
   late final Future<List<ResultatRecherche>> _films = _chargerFilms();
   late final Future<List<AvisProfil>> _avis = _chargerAvis();
   late Future<List<CollectionResume>> _collections = _chargerCollections();
   late final Future<Compatibilite> _compat = _chargerCompat();
-  ProfilPublic? _p;
+  late ProfilPublic? _p = widget.profil;
+
+  /// On peut ouvrir son propre lien : on se voit alors comme les autres nous
+  /// voient, sans pouvoir se suivre ni se bloquer.
+  late final bool _cestMoi =
+      context.read<Session>().utilisateur?.id == widget.idUtilisateur;
   bool _enCours = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.profil;
+    if (widget.invitation && p != null && !p.estAbonne && !_cestMoi) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _proposerDeSuivre(p));
+    }
+  }
+
+  Future<void> _proposerDeSuivre(ProfilPublic p) async {
+    if (!mounted) return;
+    final oui = await afficherFeuille<bool>(
+        context: context, builder: (_) => _FeuilleInvitation(profil: p));
+    // entre-temps, le bouton « Suivre » de la page a pu servir
+    if (oui == true && mounted && !p.estAbonne) await _basculerAbonnement(p);
+  }
 
   Future<ProfilPublic> _chargerProfil() async {
     final p = ProfilPublic.depuisJson(
@@ -131,7 +172,7 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(actions: [_menuModeration()]),
+      appBar: AppBar(actions: [if (!_cestMoi) _menuModeration()]),
       body: ChargeurAsync<ProfilPublic>(
         future: _profil,
         squelette: const SqueletteListe(nombre: 5),
@@ -192,7 +233,24 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
           child: Text('Membre depuis ${_moisPleins[p.dateInscription.month - 1]} '
               '${p.dateInscription.year}', style: typo.bodySmall),
         ),
-        FutureBuilder<Compatibilite>(
+        if (p.vitrine.minutes > 0) ...[
+          const SizedBox(height: 14),
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(
+                  text: formatDureeLongue(p.vitrine.minutes),
+                  style: typo.titleMedium
+                      ?.copyWith(color: CouleursSW.accentSecondaire)),
+              TextSpan(text: '  devant l’écran', style: typo.bodySmall),
+            ]),
+            textAlign: TextAlign.center,
+          ),
+        ],
+        if (p.vitrine.genres.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          GenresVitrine(genres: p.vitrine.genres),
+        ],
+        if (!_cestMoi) FutureBuilder<Compatibilite>(
           future: _compat,
           builder: (_, snap) {
             final c = snap.data;
@@ -204,9 +262,11 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
           },
         ),
         const SizedBox(height: 18),
-        _BoutonSuivrePlein(
-            abonne: p.estAbonne, enCours: _enCours, surTape: () => _basculerAbonnement(p)),
-        const SizedBox(height: 20),
+        if (!_cestMoi) ...[
+          _BoutonSuivrePlein(
+              abonne: p.estAbonne, enCours: _enCours, surTape: () => _basculerAbonnement(p)),
+          const SizedBox(height: 20),
+        ],
         Row(
           children: [
             _Compteur(valeur: p.nbAbonnes, libelle: 'Abonnés',
@@ -218,6 +278,10 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
             _Compteur(valeur: p.nbFilms, libelle: 'Films'),
           ],
         ),
+        if (!p.vitrine.epingles.vide) ...[
+          const SizedBox(height: 28),
+          SectionPreferes(epingles: p.vitrine.epingles),
+        ],
         const SizedBox(height: 28),
         Text('Séries suivies', style: typo.titleMedium),
         const SizedBox(height: 12),
@@ -264,7 +328,51 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
   }
 }
 
-/// Badge « Ami » (suivi mutuel). Public : réutilisé aussi dans la rangée.
+/// « kenan t'invite » : la question d'une invitation, posée une seule fois.
+class _FeuilleInvitation extends StatelessWidget {
+  final ProfilPublic profil;
+  const _FeuilleInvitation({required this.profil});
+
+  @override
+  Widget build(BuildContext context) {
+    final typo = Theme.of(context).textTheme;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: AvatarUtilisateur(
+                  pseudo: profil.pseudo, avatar: profil.avatar, taille: 72),
+            ),
+            const SizedBox(height: 14),
+            Text('${profil.pseudo} t’invite',
+                style: typo.titleLarge, textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            Text(
+                'Suis ce profil pour retrouver ses séries, ses films et ses '
+                'avis dans ton activité.',
+                style: typo.bodySmall, textAlign: TextAlign.center),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text('Suivre ${profil.pseudo}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Plus tard'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _BoutonSuivrePlein extends StatelessWidget {
   final bool abonne;
   final bool enCours;

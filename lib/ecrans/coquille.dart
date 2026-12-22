@@ -4,11 +4,13 @@
 import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 
+import '../services/liens_recus.dart';
 import '../theme.dart';
 
 import 'ecran_accueil.dart';
 import 'ecran_calendrier.dart';
 import 'ecran_decouverte.dart';
+import 'ecran_lien.dart';
 import 'ecran_profil.dart';
 import 'ecran_recherche.dart';
 import 'ecran_stats.dart';
@@ -40,7 +42,24 @@ class _CoquilleState extends State<Coquille> {
       : 0;
 
   @override
+  void initState() {
+    super.initState();
+    lienEnAttente.addListener(_ouvrirLien);
+    // un lien a pu lancer l'app, ou attendre que la personne se connecte
+    WidgetsBinding.instance.addPostFrameCallback((_) => _ouvrirLien());
+  }
+
+  void _ouvrirLien() {
+    final lien = lienEnAttente.value;
+    if (lien == null || !mounted) return;
+    lienEnAttente.value = null;
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => ecranDuLien(lien)));
+  }
+
+  @override
   void dispose() {
+    lienEnAttente.removeListener(_ouvrirLien);
     _recherche.dispose();
     super.dispose();
   }

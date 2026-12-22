@@ -40,6 +40,8 @@ dependencies:
   flutter_svg: ^2.3.4
   shared_preferences: ^2.5.6
   cupertino_native_better: ^2.25.0
+  share_plus: ^13.3.1
+  qr: ^4.0.0
 
 dev_dependencies:
   flutter_test:

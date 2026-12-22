@@ -1,10 +1,13 @@
 // Feuille « Recommander à… » : choisit un ami (parmi ses abonnements) à qui
-// recommander un titre → notification chez lui.
+// recommander un titre → notification chez lui. Pour quelqu'un qui n'est pas
+// dans l'app, « Envoyer un lien » passe par la feuille de partage d'iOS.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../api/client_api.dart';
 import 'squelette.dart';
+import '../services/partage.dart';
+import '../util/liens.dart';
 import '../api/session.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
@@ -72,7 +75,21 @@ class _FeuilleRecommanderState extends State<_FeuilleRecommander> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Recommander à…', style: typo.titleLarge),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const CircleAvatar(
+                radius: 20,
+                backgroundColor: CouleursSW.fond,
+                child: Icon(Icons.ios_share,
+                    color: CouleursSW.accent, size: 19),
+              ),
+              title: Text('Envoyer un lien', style: typo.titleMedium),
+              subtitle: Text('Par Messages, WhatsApp…', style: typo.bodySmall),
+              onTap: () => partagerLien(
+                  lienTitre(widget.type, widget.referenceTmdb)),
+            ),
+            const SizedBox(height: 8),
             ConstrainedBox(
               constraints: BoxConstraints(
                   maxHeight: MediaQuery.of(context).size.height * 0.5),

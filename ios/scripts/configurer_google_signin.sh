@@ -46,6 +46,12 @@ $PB -c "Add :CFBundleURLTypes:0 dict" "$CIBLE"
 $PB -c "Add :CFBundleURLTypes:0:CFBundleTypeRole string Editor" "$CIBLE"
 $PB -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$CIBLE"
 $PB -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $REVERSED" "$CIBLE"
+# syncwatch:// : le bouton « J'ai déjà l'app » des pages de partage. À remettre
+# ici, puisque la liste vient d'être vidée.
+$PB -c "Add :CFBundleURLTypes:1 dict" "$CIBLE"
+$PB -c "Add :CFBundleURLTypes:1:CFBundleTypeRole string Editor" "$CIBLE"
+$PB -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes array" "$CIBLE"
+$PB -c "Add :CFBundleURLTypes:1:CFBundleURLSchemes:0 string syncwatch" "$CIBLE"
 
 plutil -lint "$CIBLE"
 echo "Google Sign-In configuré (client $CLIENT_ID)."

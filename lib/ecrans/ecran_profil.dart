@@ -11,15 +11,20 @@ import '../api/session.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
 import '../widgets/verre.dart';
+import '../util/liens.dart';
 import '../util/marges.dart';
 import '../util/avatars.dart';
 import '../util/validation.dart';
 import '../widgets/collections.dart';
+import '../services/partage.dart';
+import '../widgets/feuille_partage.dart';
 import '../widgets/notifications.dart';
 import '../widgets/rangee_resultats.dart';
+import '../widgets/vitrine.dart';
 import 'ecran_blocages.dart';
 import 'ecran_collection.dart';
 import 'ecran_communaute.dart';
+import 'ecran_epingles.dart';
 import 'ecran_liste_resultats.dart';
 import 'ecran_notifications.dart';
 import '../widgets/feuille_verre.dart';
@@ -132,7 +137,40 @@ class _EcranProfilState extends State<EcranProfil>
                 style: typo.bodySmall,
                 textAlign: TextAlign.center,
               ),
+              const SizedBox(height: 14),
+              Center(
+                child: OutlinedButton.icon(
+                  onPressed: () => ouvrirPartageProfil(context),
+                  style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: CouleursSW.accent)),
+                  icon: const Icon(Icons.ios_share, size: 18),
+                  label: const Text('Partager mon profil'),
+                ),
+              ),
               const SizedBox(height: 20),
+              // genres et préférés : absents tant qu'ils ne sont pas chargés,
+              // et sans message d'erreur, le reste de la page le dit déjà
+              FutureBuilder<ProfilPublic>(
+                future: _communaute,
+                builder: (_, snap) {
+                  final vitrine = snap.data?.vitrine;
+                  if (vitrine == null) return const SizedBox.shrink();
+                  return Column(
+                    children: [
+                      if (vitrine.genres.isNotEmpty) ...[
+                        GenresVitrine(genres: vitrine.genres),
+                        const SizedBox(height: 20),
+                      ],
+                      SectionPreferes(
+                        epingles: vitrine.epingles,
+                        surModifier: (type) =>
+                            _choisirPreferes(vitrine.epingles, type),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                  );
+                },
+              ),
               _CarteCommunaute(
                 communaute: _communaute,
                 surOuvrir: () => Navigator.of(context).push(MaterialPageRoute(
@@ -271,6 +309,17 @@ class _EcranProfilState extends State<EcranProfil>
                   ),
                   const Divider(height: 1),
                   ListTile(
+                    leading: const Icon(Icons.person_add_alt_outlined,
+                        color: CouleursSW.texteSecondaire, size: 22),
+                    title: Text('Inviter un ami', style: typo.bodyMedium),
+                    trailing: const Icon(Icons.ios_share,
+                        color: CouleursSW.texteSecondaire, size: 18),
+                    onTap: utilisateur == null
+                        ? null
+                        : () => inviterUnAmi(utilisateur.pseudo),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
                     leading: const Icon(Icons.block,
                         color: CouleursSW.texteSecondaire, size: 22),
                     title: Text('Personnes bloquées', style: typo.bodyMedium),
@@ -326,7 +375,12 @@ class _EcranProfilState extends State<EcranProfil>
     );
   }
 
-  /// Ouvre une page légale servie par l'API, dans le navigateur du système.
+  void _choisirPreferes(Epingles epingles, String type) {
+    // l'enregistrement change la révision de l'API : le profil se recharge
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => EcranEpingles(epingles: epingles, type: type)));
+  }
+
   void _ouvrirCollection(int idCollection) {
     // la révision de l'API rechargera la rangée si la collection a changé
     Navigator.of(context).push(MaterialPageRoute(
@@ -338,8 +392,9 @@ class _EcranProfilState extends State<EcranProfil>
     if (id != null && mounted) _ouvrirCollection(id);
   }
 
+  /// Ouvre une page légale servie par l'API, dans le navigateur du système.
   Future<void> _ouvrirPageLegale(String chemin) async {
-    final uri = Uri.parse('${ClientApi.urlBase}$chemin');
+    final uri = Uri.parse('$urlSite$chemin');
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

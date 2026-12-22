@@ -12,12 +12,15 @@ import 'api/session.dart';
 import 'ecrans/coquille.dart';
 import 'ecrans/ecran_connexion.dart';
 import 'ecrans/ecran_onboarding.dart';
+import 'services/liens_recus.dart';
 import 'services/push.dart';
 import 'theme.dart';
 import 'util/langue.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // avant runApp, pour passer devant MaterialApp (cf. EcouteLiens)
+  WidgetsBinding.instance.addObserver(EcouteLiens());
   // L'iPhone autorise le paysage dans l'Info.plist, mais aucun écran n'est
   // dessiné pour : bandeaux de 230 px, cadre de téléphone de l'onboarding,
   // grilles d'affiches. Seul le feed d'extraits le débloquera, le temps de

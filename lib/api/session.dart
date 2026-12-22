@@ -180,9 +180,11 @@ class Session extends ChangeNotifier {
 
   /// Met à jour le profil ; `avatar` vide = retirer l'avatar.
   /// Seuls les champs non null sont envoyés (PATCH partiel).
-  Future<void> mettreAJourProfil({String? pseudo, String? avatar}) async {
+  Future<void> mettreAJourProfil(
+      {String? pseudo, String? avatar, bool? profilPartage}) async {
     final corps = <String, dynamic>{
       'pseudo': ?pseudo,
+      'profil_partage': ?profilPartage,
       if (avatar != null) 'avatar': avatar.trim().isEmpty ? null : avatar.trim(),
     };
     if (corps.isEmpty) return;

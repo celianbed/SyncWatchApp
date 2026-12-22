@@ -624,7 +624,7 @@ class _FeuilleSaisieState extends State<_FeuilleSaisie> {
                           child: _OptionVisibilite(
                             icone: Icons.public,
                             titre: 'Publique',
-                            detail: 'Visible sur ton profil',
+                            detail: 'Sur ton profil et par lien',
                             choisie: _publique,
                             surTape: () => setState(() => _publique = true),
                           ),

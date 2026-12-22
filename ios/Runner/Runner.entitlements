@@ -7,6 +7,12 @@
 	     sinon les builds de debug ne se signent plus. -->
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- Liens universels : iOS ouvre l'app sur les liens de syncwatch.fr, d'après
+	     https://syncwatch.fr/.well-known/apple-app-site-association (API). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:syncwatch.fr</string>
+	</array>
 	<!-- Sign in with Apple -->
 	<key>com.apple.developer.applesignin</key>
 	<array>

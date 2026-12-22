@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../api/client_api.dart';
 import '../api/session.dart';
 import '../modeles/modeles.dart';
+import '../services/partage.dart';
 import '../theme.dart';
 import '../widgets/verre.dart';
 import '../widgets/affiche_tmdb.dart';
@@ -320,6 +321,9 @@ class _EcranCollectionState extends State<EcranCollection> {
   Widget _menu(bool aLui) {
     return MenuVerre<String>(
       entrees: [
+        if (_collection?.lien != null)
+          const EntreeMenu('Partager la collection', 'partager',
+              symbole: 'square.and.arrow.up'),
         if (aLui)
           const EntreeMenu('Supprimer la collection', 'supprimer',
               symbole: 'trash', destructif: true)
@@ -327,7 +331,11 @@ class _EcranCollectionState extends State<EcranCollection> {
           const EntreeMenu('Signaler la collection', 'signaler',
               symbole: 'flag'),
       ],
-      surChoix: (choix) => choix == 'supprimer' ? _supprimer() : _signaler(),
+      surChoix: (choix) => switch (choix) {
+        'partager' => partagerLien(_collection!.lien!),
+        'supprimer' => _supprimer(),
+        _ => _signaler(),
+      },
     );
   }
 }
