@@ -57,6 +57,18 @@ void main() {
     expect(find.textContaining('Dans 0'), findsNothing);
   });
 
+  testWidgets('une carte complète tient dans la rangée, même en gros texte',
+      (tester) async {
+    for (final taille in [1.0, 1.6]) {
+      tester.platformDispatcher.textScaleFactorTestValue = taille;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await monter(tester, _reseau([
+        _membre('Alba Rivas de la Vega', role: 'Nora Lindqvist', dejaVu: 12),
+      ]));
+      expect(tester.takeException(), isNull, reason: 'texte × $taille');
+    }
+  });
+
   testWidgets('le singulier est accordé', (tester) async {
     await monter(tester, _reseau([_membre('Alba Rivas', dejaVu: 1)]));
     expect(find.text('Dans 1 titre que tu as vu'), findsOneWidget);

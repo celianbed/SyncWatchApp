@@ -56,7 +56,9 @@ class _SectionCastingState extends State<SectionCasting> {
             Text('Distribution', style: typo.titleLarge),
             const SizedBox(height: 12),
             SizedBox(
-              height: 176,
+              // la photo, puis jusqu'à quatre lignes qui suivent la taille du
+              // texte réglée sur l'iPhone
+              height: 114 + MediaQuery.textScalerOf(context).scale(78),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: liste.length,
