@@ -168,11 +168,11 @@ class _EcranRechercheState extends State<EcranRecherche> {
     if (_users == null) {
       return const _Indication(
           icone: Icons.group_outlined,
-          texte: 'Cherche un ami par son pseudo\npour voir son profil et le suivre.');
+          texte: 'Cherche tes amis par leur pseudo.');
     }
     if (_users!.isEmpty) {
       return const _Indication(
-          icone: Icons.person_off_outlined, texte: 'Aucun utilisateur trouvé.');
+          icone: Icons.person_off_outlined, texte: 'Personne avec ce pseudo.');
     }
     return ListView.separated(
       padding: sousLaBarre(context, const EdgeInsets.only(bottom: 24)),
@@ -218,7 +218,7 @@ class _EcranRechercheState extends State<EcranRecherche> {
                   context, const EdgeInsets.symmetric(vertical: 24)),
               child: _Indication(
                   icone: Icons.local_movies_outlined,
-                  texte: 'Cherche une série ou un film\npour commencer à suivre.'),
+                  texte: 'Cherche une série ou un film.'),
             ),
           ),
         ],

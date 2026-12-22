@@ -174,10 +174,9 @@ class _EcranProfilState extends State<EcranProfil>
               vide: Card(
                 child: ListTile(
                   leading: const Icon(Icons.collections_bookmark_outlined),
-                  title: Text('Regroupe tes titres', style: typo.bodyMedium),
+                  title: Text('Crée ta première collection', style: typo.bodyMedium),
                   subtitle: Text(
-                      'Tes séries de Noël, tes films cultes… privées ou '
-                      'partagées sur ton profil.',
+                      'Tes séries de Noël, tes films préférés…',
                       style: typo.bodySmall),
                   onTap: _nouvelleCollection,
                 ),
@@ -362,8 +361,8 @@ class _EcranProfilState extends State<EcranProfil>
   Future<void> _confirmerSuppression(BuildContext context) async {
     if (await confirmer(context,
             titre: 'Supprimer ton compte ?',
-            message: 'Ton suivi, tes épisodes vus, tes avis et tes abonnements '
-                'seront effacés définitivement. Cette action est irréversible.',
+            message: 'Tout sera effacé : ton suivi, tes épisodes vus, tes avis et '
+                'tes abonnements. Tu ne pourras pas revenir en arrière.',
             action: 'Supprimer') &&
         context.mounted) {
       await _supprimer(context);
@@ -383,7 +382,7 @@ class _EcranProfilState extends State<EcranProfil>
   Future<void> _confirmerDeconnexion(BuildContext context) async {
     if (await confirmer(context,
             titre: 'Se déconnecter ?',
-            message: 'Tu devras te reconnecter pour retrouver ton suivi.',
+            message: 'Tu retrouveras tout en te reconnectant.',
             action: 'Se déconnecter') &&
         context.mounted) {
       await context.read<Session>().deconnexion();
@@ -401,7 +400,7 @@ class _CreditTmdb extends StatelessWidget {
     final typo = Theme.of(context).textTheme;
     return Column(
       children: [
-        Text('Métadonnées, affiches et bandes-annonces fournies par TMDB',
+        Text('Les infos, affiches et bandes-annonces viennent de TMDB',
             style: typo.labelSmall, textAlign: TextAlign.center),
         const SizedBox(height: 4),
         Text(

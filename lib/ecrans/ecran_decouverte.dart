@@ -594,7 +594,7 @@ class _RepliYoutube extends StatelessWidget {
         const Icon(Icons.videocam_off_outlined,
             color: Colors.white70, size: 40),
         const SizedBox(height: 10),
-        Text('Bande-annonce non lisible ici',
+        Text('Impossible de lire cette bande-annonce ici',
             style: typo.bodySmall?.copyWith(color: Colors.white),
             textAlign: TextAlign.center),
         const SizedBox(height: 12),
@@ -625,7 +625,7 @@ class _PageSuite extends StatelessWidget {
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Impossible de charger la suite.',
+                  Text('La suite n’a pas chargé.',
                       style: typo.bodyMedium, textAlign: TextAlign.center),
                   const SizedBox(height: 12),
                   FilledButton(
@@ -653,7 +653,7 @@ class _MessageVide extends StatelessWidget {
             const Icon(Icons.movie_outlined,
                 size: 48, color: CouleursSW.texteSecondaire),
             const SizedBox(height: 16),
-            Text('Aucun extrait disponible pour le moment.',
+            Text('Pas d’extraits pour le moment.',
                 style: typo.bodyMedium, textAlign: TextAlign.center),
           ],
         ),

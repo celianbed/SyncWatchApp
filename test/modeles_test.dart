@@ -70,6 +70,13 @@ void main() {
     });
   });
 
+  test('la compatibilité ne dit pas que les notes concordent', () {
+    // l'ancien texte l'affirmait même à 20 %
+    final faible = Compatibilite.depuisJson(
+        {'pourcentage': 20, 'titres_communs': 5, 'base': 'notes'});
+    expect(faible.detail, 'd’après vos notes · 5 titres en commun');
+  });
+
   test('code épisode formaté S..E..', () {
     expect(prochain(3, 5).code, 'S03E05');
   });

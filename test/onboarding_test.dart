@@ -59,11 +59,11 @@ void main() {
 
       await tester.tap(find.text('Suivant'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('où tu t’étais arrêté'), findsOneWidget);
+      expect(find.textContaining('Tu en étais où'), findsOneWidget);
 
       await tester.tap(find.text('Suivant'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('aucune sortie'), findsOneWidget);
+      expect(find.textContaining('un épisode'), findsOneWidget);
       expect(find.text('C’est parti !'), findsOneWidget);
     });
 

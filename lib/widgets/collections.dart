@@ -561,7 +561,7 @@ class _FeuilleSaisieState extends State<_FeuilleSaisie> {
                                 style: typo.titleLarge),
                             const SizedBox(height: 4),
                             Text(
-                                'La couverture rassemble les affiches de tes premiers titres.',
+                                'La couverture se fait avec tes premiers titres.',
                                 style: typo.bodySmall),
                           ],
                         ),
@@ -603,7 +603,7 @@ class _FeuilleSaisieState extends State<_FeuilleSaisie> {
                       textCapitalization: TextCapitalization.sentences,
                       style: typo.bodyMedium,
                       decoration: champ.copyWith(
-                          hintText: 'Ce qui les rassemble (facultatif)'),
+                          hintText: 'Facultatif'),
                     ),
                     const SizedBox(height: 8),
                     Text('Visibilité', style: typo.labelLarge),
@@ -614,7 +614,7 @@ class _FeuilleSaisieState extends State<_FeuilleSaisie> {
                           child: _OptionVisibilite(
                             icone: Icons.lock_outline,
                             titre: 'Privée',
-                            detail: 'Toi seul la vois',
+                            detail: 'Juste pour toi',
                             choisie: !_publique,
                             surTape: () => setState(() => _publique = false),
                           ),
@@ -624,7 +624,7 @@ class _FeuilleSaisieState extends State<_FeuilleSaisie> {
                           child: _OptionVisibilite(
                             icone: Icons.public,
                             titre: 'Publique',
-                            detail: 'Sur ton profil, à liker',
+                            detail: 'Visible sur ton profil',
                             choisie: _publique,
                             surTape: () => setState(() => _publique = true),
                           ),
@@ -850,8 +850,7 @@ class _FeuilleAjoutState extends State<_FeuilleAjout> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
               child: Text(
-                  'Tu n\'as pas encore de collection : crée la première, '
-                  'ce titre y sera ajouté.',
+                  'Pas encore de collection. Crées-en une, le titre ira dedans.',
                   style: typo.bodySmall),
             ),
         ],
@@ -867,9 +866,6 @@ class _FeuilleAjoutState extends State<_FeuilleAjout> {
           children: [
             const _Poignee(),
             Text('Ajouter à une collection', style: typo.titleLarge),
-            const SizedBox(height: 4),
-            Text('Coche ou décoche : c\'est enregistré tout de suite.',
-                style: typo.bodySmall),
             const SizedBox(height: 12),
             ConstrainedBox(
               constraints: BoxConstraints(

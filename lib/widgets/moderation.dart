@@ -22,8 +22,9 @@ const _motifs = {
 };
 
 /// Ouvre la feuille de signalement : [idAvis], [idCollection] ou [idVise],
-/// une seule cible. Renvoie vrai si le signalement est parti (le contenu
-/// disparaît alors de la vue de celui qui l'a signalé).
+/// une seule cible. Renvoie vrai si le signalement est parti. Un avis ou
+/// une collection disparaît alors de la vue de celui qui l'a signalé, mais pas
+/// une personne : il faut la bloquer, et la feuille le dit.
 Future<bool> ouvrirSignalement(
   BuildContext context, {
   int? idAvis,
@@ -40,7 +41,12 @@ Future<bool> ouvrirSignalement(
     // six motifs, le champ de précision et le clavier dépassent la hauteur
     // d'une feuille ordinaire : on la laisse grandir, et défiler.
     isScrollControlled: true,
-    builder: (_) => _FeuilleSignalement(quoi: quoi),
+    builder: (_) => _FeuilleSignalement(
+      quoi: quoi,
+      suite: idVise == null
+          ? 'De ton côté, tu ne verras plus $quoi.'
+          : 'Pour ne plus voir cette personne, bloque-la.',
+    ),
   );
   if (saisie == null) return false;
 
@@ -53,7 +59,7 @@ Future<bool> ouvrirSignalement(
       'precision': ?saisie.precision,
     });
     messager.showSnackBar(const SnackBar(
-        content: Text('Signalement envoyé. Nous l\'examinons sous 24 h.')));
+        content: Text('Signalement envoyé. On regarde ça sous 24 h.')));
     return true;
   } on ExceptionApi catch (e) {
     messager.showSnackBar(SnackBar(content: Text(e.message)));
@@ -68,7 +74,10 @@ const longueurPrecision = 500;
 /// arrivait sans un mot d'explication.
 class _FeuilleSignalement extends StatefulWidget {
   final String quoi;
-  const _FeuilleSignalement({required this.quoi});
+
+  /// Ce qui se passe pour celui qui signale, à la suite du délai annoncé.
+  final String suite;
+  const _FeuilleSignalement({required this.quoi, required this.suite});
 
   @override
   State<_FeuilleSignalement> createState() => _FeuilleSignalementState();
@@ -109,8 +118,8 @@ class _FeuilleSignalementState extends State<_FeuilleSignalement> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
                 child: Text(
-                    'Nous examinons les signalements sous 24 heures. '
-                    'Le contenu disparaît de votre vue immédiatement.',
+                    'On regarde chaque signalement sous 24 heures. '
+                    '${widget.suite}',
                     style: typo.bodySmall),
               ),
               RadioGroup<String>(
@@ -140,7 +149,7 @@ class _FeuilleSignalementState extends State<_FeuilleSignalement> {
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
                     labelText: 'Précision (facultatif)',
-                    hintText: 'Ce qui pose problème, en quelques mots',
+                    hintText: 'C’est quoi le problème ?',
                   ),
                 ),
               ),
@@ -168,15 +177,15 @@ Future<bool> confirmerBlocage(BuildContext context,
   final messager = ScaffoldMessenger.of(context);
   final confirme = await confirmer(context,
       titre: 'Bloquer $pseudo ?',
-      message: 'Vous ne verrez plus ses avis ni son profil, et cette personne '
-          'ne verra plus les vôtres. Vos abonnements mutuels seront rompus. '
-          'Elle n\'en sera pas informée.',
+      message: 'Tu ne verras plus son profil ni ses avis, et cette personne '
+          'ne verra plus les tiens. Vous ne vous suivrez plus. '
+          'Elle ne sera pas prévenue.',
       action: 'Bloquer');
   if (!confirme) return false;
 
   try {
     await api.post('/utilisateurs/$idUtilisateur/bloquer');
-    messager.showSnackBar(SnackBar(content: Text('$pseudo est bloqué')));
+    messager.showSnackBar(SnackBar(content: Text('Tu as bloqué $pseudo')));
     return true;
   } on ExceptionApi catch (e) {
     messager.showSnackBar(SnackBar(content: Text(e.message)));

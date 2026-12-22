@@ -28,7 +28,7 @@ class _EcranBlocagesState extends State<EcranBlocages> {
     try {
       await api.delete('/utilisateurs/${u.idUtilisateur}/bloquer');
       messager.showSnackBar(
-          SnackBar(content: Text('${u.pseudo} n\'est plus bloqué')));
+          SnackBar(content: Text('Tu as débloqué ${u.pseudo}')));
       // corps en bloc : une flèche renverrait le Future, que setState refuse
       setState(() {
         _blocages = _charger();
@@ -69,8 +69,6 @@ class _EcranBlocagesState extends State<EcranBlocages> {
                 leading: AvatarUtilisateur(
                     pseudo: u.pseudo, avatar: u.avatar, taille: 40),
                 title: Text(u.pseudo, style: typo.bodyMedium),
-                subtitle: Text('Vos abonnements ont été rompus',
-                    style: typo.bodySmall),
                 trailing: TextButton(
                   onPressed: () => _debloquer(u),
                   child: const Text('Débloquer'),

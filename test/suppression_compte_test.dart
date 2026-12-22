@@ -99,7 +99,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Supprimer ton compte ?'), findsOneWidget);
-    expect(find.textContaining('irréversible'), findsOneWidget);
+    expect(find.textContaining('revenir en arrière'), findsOneWidget);
     expect(session.suppressions, 0); // le simple tap n'efface rien
   });
 

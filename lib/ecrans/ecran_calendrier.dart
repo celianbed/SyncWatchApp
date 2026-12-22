@@ -96,14 +96,14 @@ class _EcranCalendrierState extends State<EcranCalendrier>
               children: [
                 Text('Calendrier', style: typo.headlineMedium),
                 const SizedBox(height: 4),
-                Text('Les diffusions à venir sur 30 jours',
+                Text('Les 30 prochains jours',
                     style: typo.bodySmall),
                 const SizedBox(height: 16),
                 if (groupes.isEmpty)
                   const _MessageVide(
                       icone: Icons.event_available_outlined,
                       texte:
-                          'Aucune diffusion prévue ce mois-ci.\nSeules les séries que tu suis apparaissent ici.')
+                          'Rien de prévu pour l’instant.\nTu verras ici les prochains épisodes de tes séries.')
                 else
                   for (final (jour, entrees) in groupes) ...[
                     _EnteteJour(jour: jour),

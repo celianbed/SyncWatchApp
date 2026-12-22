@@ -112,8 +112,8 @@ class _EcranCollectionState extends State<EcranCollection> {
     final navigateur = Navigator.of(context);
     final confirme = await confirmer(context,
         titre: 'Supprimer « ${_collection?.nom} » ?',
-        message: 'Les titres restent dans ton suivi : seule la collection '
-            'disparaît, avec ses likes.',
+        message: 'La collection et ses likes seront supprimés. Tes séries et '
+            'tes films restent dans ton suivi.',
         action: 'Supprimer');
     if (!confirme) return;
     try {
@@ -304,7 +304,7 @@ class _EcranCollectionState extends State<EcranCollection> {
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
                   child: Text(
                       _reorganiser
-                          ? 'Fais glisser les titres : les premiers composent la couverture.'
+                          ? 'Fais glisser pour changer l’ordre. Les premiers font la couverture.'
                           : 'Glisse un titre vers la gauche pour le retirer.',
                       style: typo.labelSmall),
                 ),
@@ -485,9 +485,9 @@ class _Vide extends StatelessWidget {
         Expanded(
           child: Text(
               aLui
-                  ? 'Ajoute des titres depuis leur fiche, avec le bouton '
-                      '« Ajouter à une collection ».'
-                  : 'Cette collection est encore vide.',
+                  ? 'Vide pour l’instant. Ouvre une série ou un film pour '
+                      'l’ajouter ici.'
+                  : 'Rien dedans pour l’instant.',
               style: typo.bodySmall),
         ),
       ]),

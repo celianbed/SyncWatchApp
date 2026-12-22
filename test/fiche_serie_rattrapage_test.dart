@@ -125,7 +125,7 @@ void main() {
     await tester.tap(find.text('Titre 2-2'));
     await _attendre(tester);
     // S1E1, S1E2 et S2E1 ; pas le hors-série
-    expect(find.text('3 épisodes avant S02E02 ne sont pas cochés'),
+    expect(find.text('Il reste 3 épisodes à cocher avant S02E02'),
         findsOneWidget);
 
     await tester.tap(find.text('Tout cocher'));
@@ -152,7 +152,7 @@ void main() {
     await _ouvrir(tester, ApiSerie(), 1);
     await tester.tap(find.text('Titre 1-2'));
     await _attendre(tester);
-    expect(find.text('1 épisode avant S01E02 n\'est pas coché'),
+    expect(find.text('Il reste 1 épisode à cocher avant S01E02'),
         findsOneWidget);
     await tester.tap(find.text('Titre 1-2'));
     await _attendre(tester);

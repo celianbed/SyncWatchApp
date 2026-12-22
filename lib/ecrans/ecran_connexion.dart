@@ -71,7 +71,7 @@ class _EcranConnexionState extends State<EcranConnexion> {
         // succès : main.dart bascule vers la coquille via le Consumer<Session>
       }
     } on ExceptionApi catch (e) {
-      // 403 « Adresse mail non vérifiée » → on bascule sur l'attente de vérification
+      // 403 « … pas encore vérifiée » → on bascule sur l'attente de vérification
       if (!_inscription && e.code == 403 && e.message.contains('vérifi')) {
         final identifiant = _mail.text.trim();
         if (mounted) {
@@ -118,7 +118,7 @@ class _EcranConnexionState extends State<EcranConnexion> {
       // annulation de la feuille Apple : ce n'est pas une erreur à afficher
       if (e.code != AuthorizationErrorCode.canceled && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Connexion Apple impossible.')));
+            const SnackBar(content: Text('Connexion Apple impossible. Réessaie.')));
       }
     } on ExceptionApi catch (e) {
       if (mounted && e.message.isNotEmpty) {
@@ -234,7 +234,7 @@ class _EcranConnexionState extends State<EcranConnexion> {
                             ),
                             const SizedBox(height: 14),
                             Text(
-                              'Tes séries et tes films, au même endroit.',
+                              'Tes séries et tes films au même endroit',
                               style: typo.bodySmall,
                               textAlign: TextAlign.center,
                             ),
@@ -464,7 +464,7 @@ class _FeuilleMotDePasseOublieState extends State<_FeuilleMotDePasseOublie> {
     final mail = _mail.text.trim();
     if (!mail.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Renseigne une adresse mail valide.')),
+        const SnackBar(content: Text('Entre une adresse mail valide.')),
       );
       return;
     }
@@ -476,7 +476,7 @@ class _FeuilleMotDePasseOublieState extends State<_FeuilleMotDePasseOublie> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Si un compte existe, un lien de réinitialisation vient de partir.',
+            'Si un compte existe avec cette adresse, le lien arrive par mail.',
           ),
         ),
       );
@@ -508,8 +508,7 @@ class _FeuilleMotDePasseOublieState extends State<_FeuilleMotDePasseOublie> {
           Text('Mot de passe oublié', style: typo.titleLarge),
           const SizedBox(height: 8),
           Text(
-            'Entre ton adresse mail et on t’envoie un lien pour choisir un '
-            'nouveau mot de passe.',
+            'Entre ton adresse mail, on t’envoie un lien pour le changer.',
             style: typo.bodySmall,
           ),
           const SizedBox(height: 20),
@@ -707,7 +706,7 @@ class _PanneauVerificationState extends State<_PanneauVerification> {
     final mail = _mail.text.trim();
     if (!mail.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Renseigne une adresse mail valide.')),
+        const SnackBar(content: Text('Entre une adresse mail valide.')),
       );
       return;
     }
@@ -718,8 +717,7 @@ class _PanneauVerificationState extends State<_PanneauVerification> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Si un compte non vérifié existe, '
-              'un nouveau lien vient de partir.',
+              'Si ton compte n’est pas encore confirmé, tu vas recevoir un mail.',
             ),
           ),
         );
@@ -772,14 +770,13 @@ class _PanneauVerificationState extends State<_PanneauVerification> {
         const _PastilleLogo(icone: Icons.mark_email_read_rounded),
         const SizedBox(height: 20),
         Text(
-          'Vérifie ton adresse mail',
+          'Regarde tes mails',
           style: typo.headlineMedium,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 8),
         Text(
-          'On t’a envoyé un lien de confirmation. Ouvre-le : l’app te '
-          'connectera automatiquement.',
+          'On t’a envoyé un lien de confirmation. Ouvre-le, puis reviens ici.',
           style: typo.bodySmall,
           textAlign: TextAlign.center,
         ),
@@ -826,7 +823,7 @@ class _PanneauVerificationState extends State<_PanneauVerification> {
               : Text(
                   enAttente
                       ? 'Renvoyer dans $_cooldown s'
-                      : 'Renvoyer l’email de confirmation',
+                      : 'Renvoyer le mail',
                 ),
         ),
         const SizedBox(height: 8),

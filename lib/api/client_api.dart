@@ -22,8 +22,8 @@ String _messageErreur(http.Response reponse) {
   final code = reponse.statusCode;
   var message = switch (code) {
     429 => 'Trop de tentatives. Réessaie dans quelques minutes.',
-    >= 500 => 'Le service est momentanément indisponible. Réessaie plus tard.',
-    _ => 'Une erreur est survenue ($code).',
+    >= 500 => 'Ça bloque de notre côté. Réessaie un peu plus tard.',
+    _ => 'Ça n’a pas marché ($code). Réessaie.',
   };
   // le message précis de l'API n'est fiable/rédigé que pour les 4xx (< 500)
   if (code < 500) {

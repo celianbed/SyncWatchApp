@@ -108,8 +108,8 @@ class _CarteActeur extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
                 membre.dejaVuDans == 1
-                    ? 'Déjà vu·e dans 1 titre'
-                    : 'Déjà vu·e dans ${membre.dejaVuDans} titres',
+                    ? 'Dans 1 titre que tu as vu'
+                    : 'Dans ${membre.dejaVuDans} titres que tu as vus',
                 style: typo.labelSmall?.copyWith(
                     color: CouleursSW.accentSecondaire,
                     fontWeight: FontWeight.w700),

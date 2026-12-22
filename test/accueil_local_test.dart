@@ -141,7 +141,7 @@ void main() {
 
     // plus rien de diffusé à voir : la carte disparaît, comme le ferait l'API
     expect(dansUneCarte('S01E'), findsNothing);
-    expect(find.textContaining('Rien à suivre'), findsOneWidget);
+    expect(find.textContaining('Rien à regarder'), findsOneWidget);
   });
 
   testWidgets('un refus du serveur remet l\'écran comme il était',

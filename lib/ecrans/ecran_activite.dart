@@ -164,8 +164,7 @@ class _Vide extends StatelessWidget {
             size: 48, color: CouleursSW.texteSecondaire),
         const SizedBox(height: 16),
         Text(
-            'Aucune activité pour l’instant.\nSuis des utilisateurs pour voir ce '
-            'qu’ils regardent et notent.',
+            'Rien pour l’instant.\nSuis des gens pour voir ce qu’ils regardent.',
             style: typo.bodySmall,
             textAlign: TextAlign.center),
       ],

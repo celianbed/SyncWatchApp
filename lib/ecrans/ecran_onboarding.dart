@@ -33,23 +33,23 @@ class _Diapo {
 
 const _diapos = [
   _Diapo(
-    titre: 'Tes séries et tes films,\nau même endroit.',
+    titre: 'Tes séries et tes films\nau même endroit',
     texte:
-        'Cherche un titre, suis-le, et retrouve tout ton suivi sur un seul écran.',
+        'Ajoute ce que tu regardes, tu retrouves tout ici.',
     couleur: CouleursSW.accent,
     maquette: _MaquetteBibliotheque(),
   ),
   _Diapo(
-    titre: 'Reprends exactement\noù tu t’étais arrêté.',
+    titre: 'Tu en étais où\ndéjà ?',
     texte:
-        'Marque tes épisodes vus : SyncWatch te propose le prochain à regarder chaque soir.',
+        'Coche les épisodes que tu as vus, on te montre le prochain.',
     couleur: CouleursSW.succes,
     maquette: _MaquetteReprise(),
   ),
   _Diapo(
-    titre: 'Ne rate plus\naucune sortie.',
+    titre: 'Ne rate plus\nun épisode',
     texte:
-        'Nouvel épisode, nouvelle saison ou film attendu : tu es prévenu dès la diffusion.',
+        'Tu reçois une notif quand un nouvel épisode est sorti.',
     couleur: CouleursSW.accentSecondaire,
     maquette: _MaquetteNotification(),
   ),

@@ -207,7 +207,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
     try {
       if (avant) {
         await api.delete('/episodes/${episode.idEpisode}/vu');
-        _snack('$libelle retiré des épisodes vus');
+        _snack('$libelle décoché');
       } else {
         await api.post('/episodes/${episode.idEpisode}/vu');
         _commencee();
@@ -240,7 +240,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
     try {
       if (toutVu) {
         await api.delete('/saisons/${saison.idSaison}/vu');
-        _snack('Saison ${saison.numSaison} retirée des vus');
+        _snack('Saison ${saison.numSaison} décochée');
       } else {
         await api.post('/saisons/${saison.idSaison}/vu');
         _commencee();
@@ -445,7 +445,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
                 ] else if (_suivi == null) ...[
                   const SizedBox(height: 20),
                   Text(
-                      'Suis cette série pour récupérer ses saisons et suivre ta progression.',
+                      'Suis la série pour voir ses saisons et cocher tes épisodes.',
                       style: typo.bodySmall),
                 ],
                 if (serie.synopsis != null && serie.synopsis!.isNotEmpty) ...[
@@ -616,7 +616,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
                             ? null
                             : () => _basculerSaison(saison, aussi: rafraichir),
                         child: Text(
-                            toutVu ? 'Tout dé-marquer' : 'Tout marquer vu'),
+                            toutVu ? 'Tout décocher' : 'Tout marquer vu'),
                       ),
                     ],
                   ),
@@ -624,9 +624,9 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
                 if (ancre != null && manquants > 0)
                   _BandeauRattrapage(
                     texte: manquants == 1
-                        ? '1 épisode avant ${code(ancre)} n\'est pas coché'
-                        : '$manquants épisodes avant ${code(ancre)} '
-                            'ne sont pas cochés',
+                        ? 'Il reste 1 épisode à cocher avant ${code(ancre)}'
+                        : 'Il reste $manquants épisodes à cocher '
+                            'avant ${code(ancre)}',
                     surCocher: () =>
                         _rattraper(saison, ancre, aussi: rafraichir),
                   ),

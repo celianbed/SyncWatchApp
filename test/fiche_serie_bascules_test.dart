@@ -199,7 +199,7 @@ void _tests() {
     expect(ligneVue(tester, 'Épisode 2'), isTrue);
 
     // le bouton devient sa propre marche arrière
-    await tester.tap(find.text('Tout dé-marquer'));
+    await tester.tap(find.text('Tout décocher'));
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(ligneVue(tester, 'Épisode 1'), isFalse);

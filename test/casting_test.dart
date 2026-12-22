@@ -53,13 +53,13 @@ void main() {
       _membre('Jasper Roy'),
     ]));
 
-    expect(find.text('Déjà vu·e dans 3 titres'), findsOneWidget);
-    expect(find.textContaining('Déjà vu·e dans 0'), findsNothing);
+    expect(find.text('Dans 3 titres que tu as vus'), findsOneWidget);
+    expect(find.textContaining('Dans 0'), findsNothing);
   });
 
   testWidgets('le singulier est accordé', (tester) async {
     await monter(tester, _reseau([_membre('Alba Rivas', dejaVu: 1)]));
-    expect(find.text('Déjà vu·e dans 1 titre'), findsOneWidget);
+    expect(find.text('Dans 1 titre que tu as vu'), findsOneWidget);
   });
 
   testWidgets('un titre absent du cache ne montre aucune section',

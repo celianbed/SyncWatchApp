@@ -97,7 +97,7 @@ class ProgressionAmi {
 
   double get fraction => totalEpisodes == 0 ? 0 : episodesVus / totalEpisodes;
   String get position =>
-      prochainCode == null ? 'A terminé la série' : 'En est à $prochainCode';
+      prochainCode == null ? 'A fini la série' : 'En est à $prochainCode';
 }
 
 /// Compatibilité de goûts avec un autre utilisateur.
@@ -115,7 +115,7 @@ class Compatibilite {
 
   String get detail {
     final t = '$titresCommuns titre${titresCommuns > 1 ? 's' : ''} en commun';
-    return base == 'notes' ? 'vos notes concordent · $t' : t;
+    return base == 'notes' ? 'd’après vos notes · $t' : t;
   }
 }
 

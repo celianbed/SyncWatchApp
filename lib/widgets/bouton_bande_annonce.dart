@@ -166,7 +166,7 @@ class _FeuilleLecteurState extends State<_FeuilleLecteur> {
                       padding: const EdgeInsets.symmetric(vertical: 40),
                       child: Center(
                         child: Text(
-                            'Cette bande-annonce ne peut pas être lue ici.',
+                            'Impossible de lire cette bande-annonce ici',
                             style: Theme.of(context).textTheme.bodySmall,
                             textAlign: TextAlign.center),
                       ),

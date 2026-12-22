@@ -42,7 +42,7 @@ class ChargeurAsync<T> extends StatelessWidget {
           return _Erreur(
             message: snap.error is ExceptionApi
                 ? (snap.error as ExceptionApi).message
-                : 'Une erreur est survenue.',
+                : 'Ça n’a pas marché.',
             surReessayer: surReessayer,
           );
         }

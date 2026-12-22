@@ -84,8 +84,7 @@ class _FeuilleRecommanderState extends State<_FeuilleRecommander> {
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Text(
-                          'Abonne-toi à des utilisateurs pour pouvoir leur '
-                          'recommander des titres.',
+                          'Suis d’abord des amis pour leur recommander des titres.',
                           style: typo.bodySmall, textAlign: TextAlign.center),
                     );
                   }

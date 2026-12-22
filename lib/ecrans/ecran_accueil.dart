@@ -259,7 +259,7 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
     if (localement) ignorerProchaineEcriture();
     try {
       await api.delete('/episodes/$idEpisode/vu');
-      _message('${entree.episode.code} remis en non vu');
+      _message('${entree.episode.code} décoché');
     } on ExceptionApi catch (e) {
       if (mounted) {
         setState(() => _appliquerLocalement(entree, idEpisode, true));
@@ -301,7 +301,9 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
             if (instantane.hasError) {
               return _MessageCentre(
                 icone: Icons.cloud_off,
-                texte: 'API injoignable.\n${instantane.error}',
+                texte: instantane.error is ExceptionApi
+                    ? '${instantane.error}'
+                    : 'Ça n’a pas marché.',
                 surReessayer: _rafraichir,
               );
             }
@@ -343,7 +345,7 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
                 if (entrees.isEmpty)
                   const _CarteVide(
                     texte:
-                        'Rien à suivre pour l’instant.\nPioche une idée dans les tendances ci-dessous 👇',
+                        'Rien à regarder pour l’instant.\nJette un œil aux tendances juste en dessous.',
                   )
                 else
                   for (final entree in entrees) ...[
@@ -372,7 +374,7 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
                           _EnteteSection(
                             titre: 'Tu pourrais aimer',
                             sousTitre:
-                                'D’après ce que tu suis et ce que tu as vu',
+                                'Selon ce que tu regardes',
                             surVoirTout: () =>
                                 _voirListe('Tu pourrais aimer', suggestions),
                           ),
@@ -397,7 +399,6 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
                       children: [
                         _EnteteSection(
                           titre: 'Tendances cette semaine',
-                          sousTitre: 'Ce que tout le monde regarde',
                           surVoirTout: tendances.isEmpty
                               ? null
                               : () => ouvrirListe(
@@ -415,7 +416,7 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
                           )
                         else if (tendances.isEmpty)
                           Text(
-                            'Tendances indisponibles.',
+                            'Les tendances n’ont pas chargé.',
                             style: typo.bodySmall,
                             textAlign: TextAlign.center,
                           )
@@ -447,7 +448,7 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
                 const SizedBox(height: 24),
                 _EnteteSection(
                   titre: 'Séries à l’antenne',
-                  sousTitre: 'De nouveaux épisodes cette semaine',
+                  sousTitre: 'Nouveaux épisodes cette semaine',
                   surVoirTout: () => ouvrirListe(
                     context,
                     'Séries à l’antenne',
@@ -463,7 +464,6 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
                 const SizedBox(height: 24),
                 _EnteteSection(
                   titre: 'Films à l’affiche',
-                  sousTitre: 'En salles en ce moment',
                   surVoirTout: () => ouvrirListe(
                     context,
                     'Films à l’affiche',
@@ -479,7 +479,6 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
                 const SizedBox(height: 24),
                 _EnteteSection(
                   titre: 'Bientôt en salles',
-                  sousTitre: 'Les prochaines sorties en France',
                   surVoirTout: () => ouvrirListe(
                     context,
                     'Bientôt en salles',
@@ -494,7 +493,6 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
                 const SizedBox(height: 24),
                 _EnteteSection(
                   titre: 'Les mieux notés',
-                  sousTitre: 'Séries et films incontournables',
                   surVoirTout: () => ouvrirListe(
                     context,
                     'Les mieux notés',
@@ -509,7 +507,6 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
                 const SizedBox(height: 24),
                 _EnteteSection(
                   titre: 'Animation et animés',
-                  sousTitre: 'Dessins animés, films d’animation et animés',
                   surVoirTout: () => ouvrirListe(
                     context,
                     'Animation et animés',
@@ -560,12 +557,12 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
 /// En-tête de section : barre accent, titre, sous-titre, « Voir tout ».
 class _EnteteSection extends StatelessWidget {
   final String titre;
-  final String sousTitre;
+  final String? sousTitre;
   final VoidCallback? surVoirTout;
 
   const _EnteteSection({
     required this.titre,
-    required this.sousTitre,
+    this.sousTitre,
     this.surVoirTout,
   });
 
@@ -576,7 +573,7 @@ class _EnteteSection extends StatelessWidget {
       children: [
         Container(
           width: 4,
-          height: 34,
+          height: sousTitre == null ? 22 : 34,
           decoration: BoxDecoration(
             color: CouleursSW.accent,
             borderRadius: BorderRadius.circular(2),
@@ -588,8 +585,10 @@ class _EnteteSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(titre, style: typo.titleLarge),
-              const SizedBox(height: 2),
-              Text(sousTitre, style: typo.bodySmall),
+              if (sousTitre case final texte?) ...[
+                const SizedBox(height: 2),
+                Text(texte, style: typo.bodySmall),
+              ],
             ],
           ),
         ),

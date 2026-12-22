@@ -74,6 +74,28 @@ void main() {
       expect(find.text('Harcèlement'), findsOneWidget);
     });
 
+    testWidgets('un avis signalé disparaît, et la feuille le dit', (tester) async {
+      await monterAction(tester,
+          (c) => ouvrirSignalement(c, idAvis: 7, quoi: 'cet avis'));
+      expect(find.textContaining('tu ne verras plus cet avis'), findsOneWidget);
+    });
+
+    testWidgets('signaler une personne ne la masque pas : on propose de bloquer',
+        (tester) async {
+      await monterAction(
+          tester, (c) => ouvrirSignalement(c, idVise: 2, quoi: 'Kenan'));
+      expect(find.textContaining('tu ne verras plus'), findsNothing);
+      expect(find.textContaining('bloque-la'), findsOneWidget);
+    });
+
+    testWidgets('une collection signalée disparaît, et la feuille le dit',
+        (tester) async {
+      await monterAction(tester,
+          (c) => ouvrirSignalement(c, idCollection: 5, quoi: 'cette collection'));
+      expect(find.textContaining('tu ne verras plus cette collection'),
+          findsOneWidget);
+    });
+
     testWidgets('choisir un motif puis envoyer', (tester) async {
       await monterAction(tester,
           (c) => ouvrirSignalement(c, idAvis: 7, quoi: 'cet avis'));
@@ -127,9 +149,9 @@ void main() {
           (c) => confirmerBlocage(c, idUtilisateur: 2, pseudo: 'Kenan'));
 
       expect(find.text('Bloquer Kenan ?'), findsOneWidget);
-      expect(find.textContaining('abonnements mutuels seront rompus'),
+      expect(find.textContaining('Vous ne vous suivrez plus'),
           findsOneWidget);
-      expect(find.textContaining('n\'en sera pas informée'), findsOneWidget);
+      expect(find.textContaining('ne sera pas prévenue'), findsOneWidget);
       expect(appels, isEmpty, reason: 'rien avant confirmation');
     });
 

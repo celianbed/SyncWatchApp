@@ -331,11 +331,11 @@ class SectionOuRegarder extends StatelessWidget {
             const SizedBox(height: 24),
             Text('Où regarder', style: typo.titleLarge),
             const SizedBox(height: 2),
-            Text('Disponibilités en France · Données JustWatch',
+            Text('En France · Données JustWatch',
                 style: typo.bodySmall),
             const SizedBox(height: 12),
             if (donnees.vide)
-              Text('Aucune offre de streaming trouvée.', style: typo.bodySmall)
+              Text('Introuvable en streaming pour l’instant.', style: typo.bodySmall)
             else ...[
               _GroupePlateformes(libelle: 'Abonnement', liste: donnees.abonnement),
               _GroupePlateformes(libelle: 'Gratuit', liste: donnees.gratuit),
@@ -505,7 +505,7 @@ class _FeuilleAvisState extends State<_FeuilleAvis> {
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => setState(() {}), // active le bouton
               decoration: const InputDecoration(
-                hintText: 'Ce que tu en as pensé (facultatif)',
+                hintText: 'Tu en as pensé quoi ? (facultatif)',
                 alignLabelWithHint: true,
               ),
             ),

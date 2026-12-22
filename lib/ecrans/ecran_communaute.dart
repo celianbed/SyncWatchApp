@@ -39,15 +39,12 @@ class _EcranCommunauteState extends State<EcranCommunaute> {
     ];
   }
 
-  /// Sous-titre = relation (« Vous suivez · vous suit »), sinon compteurs.
+  /// Sous-titre = relation (« Te suit »…), sinon compteurs.
   String _sousTitre(ResumeUtilisateur u) {
-    final parts = <String>[
-      if (u.estAbonne) 'Vous suivez',
-      if (u.meSuit) 'vous suit',
-    ];
-    return parts.isEmpty
-        ? '${u.nbSeries} séries · ${u.nbFilms} films'
-        : parts.join(' · ');
+    if (u.estAbonne && u.meSuit) return 'Vous vous suivez';
+    if (u.estAbonne) return 'Tu suis';
+    if (u.meSuit) return 'Te suit';
+    return '${u.nbSeries} séries · ${u.nbFilms} films';
   }
 
   void _ouvrir(ResumeUtilisateur u) {
@@ -87,8 +84,8 @@ class _EcranCommunauteState extends State<EcranCommunaute> {
                   return Center(
                     child: Text(
                         _abonnesActif
-                            ? 'Personne ne suit encore.'
-                            : 'Aucun abonnement pour l’instant.',
+                            ? 'Pas encore d’abonnés.'
+                            : 'Pas encore d’abonnements.',
                         style: typo.bodySmall),
                   );
                 }

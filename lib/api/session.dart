@@ -124,7 +124,7 @@ class Session extends ChangeNotifier {
       throw ExceptionApi(0, 'Connexion Google impossible. Réessaie.');
     }
     final idToken = compte.authentication.idToken;
-    if (idToken == null) throw ExceptionApi(0, 'Jeton Google indisponible.');
+    if (idToken == null) throw ExceptionApi(0, 'Connexion Google impossible. Réessaie.');
     final donnees = await api.post('/auth/google',
         corps: {'id_token': idToken}) as Map<String, dynamic>;
     await connecterAvecJeton(donnees['access_token'] as String);
@@ -139,7 +139,7 @@ class Session extends ChangeNotifier {
       AppleIDAuthorizationScopes.fullName,
     ]);
     final jetonIdentite = identifiants.identityToken;
-    if (jetonIdentite == null) throw ExceptionApi(0, 'Jeton Apple indisponible.');
+    if (jetonIdentite == null) throw ExceptionApi(0, 'Connexion Apple impossible. Réessaie.');
     final donnees = await api.post('/auth/apple', corps: {
       'identity_token': jetonIdentite,
       'prenom': ?identifiants.givenName,
