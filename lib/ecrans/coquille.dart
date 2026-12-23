@@ -83,6 +83,18 @@ class _CoquilleState extends State<Coquille> {
 
   @override
   Widget build(BuildContext context) {
+    // Retour d'Android : il ramène à l'accueil avant de quitter l'app. iOS n'a
+    // pas ce geste sur la première page.
+    return PopScope(
+      canPop: _index == 0,
+      onPopInvokedWithResult: (parti, _) {
+        if (!parti) _aller(0);
+      },
+      child: _pages(),
+    );
+  }
+
+  Widget _pages() {
     return Scaffold(
       body: Stack(
         children: [

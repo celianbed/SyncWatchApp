@@ -2,7 +2,7 @@ name: syncwatch_mobile
 description: "Application mobile SyncWatch — suivi de séries et de films."
 publish_to: 'none'
 
-version: 1.4.0+25
+version: 1.4.1+26
 
 environment:
   sdk: ^3.11.5
@@ -64,6 +64,7 @@ flutter_launcher_icons:
   ios: false
   adaptive_icon_background: "#0D1424"
   adaptive_icon_foreground: "assets/logo.png" # sans fond (l'adaptive Android zoome déjà)
+  adaptive_icon_monochrome: "assets/logo_monochrome.png" # icônes thématiques (Android 13+)
   min_sdk_android: 21
 
 # Écran de démarrage, sur le bleu nuit de l'app

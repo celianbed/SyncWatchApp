@@ -1,9 +1,9 @@
 # SyncWatch App — consignes pour Claude
 
-App Flutter (iOS) de SyncWatch. Elle consomme l'API du dépôt
+App Flutter (iOS et Android) de SyncWatch. Elle consomme l'API du dépôt
 `../SyncWatchAPI`, en prod sur `https://api.syncwatch.fr` (les versions 1.3
 et avant appellent encore `syncwatch-b3tv.onrender.com` : ne jamais la couper). Le README
-détaille la configuration iOS (push, Sign in with Apple, Google Sign-In).
+détaille la configuration de chaque système (push, liens, connexions, signature).
 
 ## Langue et conventions
 
@@ -30,6 +30,11 @@ détaille la configuration iOS (push, Sign in with Apple, Google Sign-In).
   3. lancer `flutter build ipa --release`, qui produit
      `build/ios/ipa/syncwatch_mobile.ipa` ;
   4. l'envoi sur App Store Connect (Transporter) est fait par l'utilisateur.
+- Version Android : `flutter pub get`, puis `flutter build appbundle --release`,
+  qui produit `build/app/outputs/bundle/release/app-release.aab`. Si la
+  compilation s'arrête sur `flutter_native_splash does not exist`, la relancer :
+  l'erreur n'arrive que quand `pub get` tourne pendant la compilation. L'envoi
+  dans la Play Console est fait par l'utilisateur.
 
 ## Architecture
 
@@ -70,6 +75,18 @@ détaille la configuration iOS (push, Sign in with Apple, Google Sign-In).
   cas en tournant le téléphone).
 - Les push ne se testent que sur un appareil réel : le simulateur n'a pas de
   jeton APNs.
+- Android (`test/android_test.dart` couvre ces points) :
+  - `PageGlaceAndroid` peint le fond bleu nuit sous chaque page. Sans elle, les
+    écrans sont noirs ;
+  - `res/xml/reseau.xml` autorise le HTTP vers `127.0.0.1` seulement. Le lecteur
+    YouTube y sert sa page : sans cette règle, les bandes-annonces marchent en
+    debug et échouent en release ;
+  - le lien qui lance l'app arrive comme route de départ, et non par
+    `didPushRouteInformation` : voir `EcouteLiens` ;
+  - le canal de notifications `syncwatch` est créé dans `MainActivity.kt`. Son
+    importance ne se change plus après la première installation ;
+  - il n'y a pas de bouton Apple : un compte créé avec Apple ne peut pas se
+    connecter sur Android.
 - Ne jamais journaliser un jeton, un mot de passe ou un `id_token`.
 
 ## Exigences App Store
@@ -80,8 +97,8 @@ Ne pas retirer sans en parler :
 - la suppression du compte depuis l'app : règle 5.1.1 (v) ;
 - Sign in with Apple, tant que la connexion Google existe.
 
-Compte pour les examinateurs Apple : `review@syncwatch.app` (pseudo `demo`). À
-garder : Apple s'en sert à chaque nouvelle version. (`compte_demo2`, second
+Compte pour les examinateurs Apple et Google : `review@syncwatch.app` (pseudo `demo`). À
+garder : il sert à chaque nouvelle version. (`compte_demo2`, second
 compte de la première revue, a été supprimé le 17/12/2026.)
 
 ## Façon de travailler

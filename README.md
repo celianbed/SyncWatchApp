@@ -1,6 +1,6 @@
 # SyncWatch App
 
-Application mobile (Flutter, iOS) du projet SyncWatch : suivi de séries et
+Application mobile (Flutter, iOS et Android) du projet SyncWatch : suivi de séries et
 de films, marquage des épisodes vus, prochain épisode à regarder, avis,
 statistiques et notifications de diffusion.
 
@@ -8,7 +8,7 @@ Consomme l'API du dépôt séparé `SyncWatchAPI`.
 
 ## Stack
 
-Flutter (iOS) · Provider · flutter_secure_storage (JWT dans le trousseau) ·
+Flutter (iOS et Android) · Provider · flutter_secure_storage (JWT dans le trousseau) ·
 charte graphique et maquettes Figma (dark, Sora/Inter).
 
 ## Lancer en local
@@ -56,6 +56,33 @@ compiler pour un vrai appareil :
 
 Le simulateur ne délivre pas de jeton APNs : les push se testent sur un appareil
 réel (l'app le détecte et n'enregistre alors aucun appareil).
+
+## Configuration Android
+
+- **Signature** : `android/key.properties` et le fichier `.jks` qu'il désigne,
+  tous deux hors du dépôt. Sans eux, la version release est signée avec la clé de
+  debug et Google Play la refuse. En garder une copie ailleurs que sur le Mac.
+- **Connexion Google** : Firebase doit connaître l'empreinte SHA-1 de chaque clé
+  qui signe l'app. Il y en a deux : la clé d'envoi (`key.properties`) et la clé
+  de Google Play, à copier depuis la Play Console (Intégrité de l'app). Sans la
+  seconde, la connexion Google échoue sur l'app téléchargée depuis le Play Store.
+- **Liens** : le manifeste déclare `syncwatch.fr` et le schéma `syncwatch://`.
+  Android vérifie l'association auprès de l'API
+  (`/.well-known/assetlinks.json`), qui a besoin de l'empreinte SHA-256 de ces
+  mêmes clés dans la variable `EMPREINTES_ANDROID`. Pour essayer :
+
+  ```bash
+  adb shell am start -a android.intent.action.VIEW -d 'syncwatch://u/pseudo'
+  ```
+
+- **Notifications** : elles passent par le canal `syncwatch`, créé au premier
+  lancement. L'icône est `res/drawable/ic_notification.xml`, en blanc sur fond
+  transparent comme Android le demande.
+
+```bash
+flutter pub get
+flutter build appbundle --release   # build/app/outputs/bundle/release/app-release.aab
+```
 
 ## Tests
 

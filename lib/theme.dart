@@ -74,7 +74,10 @@ ThemeData themeSyncWatch() {
     // une puce se peint sur la couleur de toile : opaque, elle cacherait le fond
     canvasColor: Colors.transparent,
     pageTransitionsTheme: const PageTransitionsTheme(
-      builders: {TargetPlatform.iOS: PageGlace()},
+      builders: {
+        TargetPlatform.iOS: PageGlace(),
+        TargetPlatform.android: PageGlaceAndroid(),
+      },
     ),
     textTheme: typo,
     appBarTheme: AppBarTheme(

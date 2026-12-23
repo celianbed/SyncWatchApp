@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Canal des notifications, créé par MainActivity et choisi dans le
+         manifeste. L'identifiant ne change plus une fois l'app publiée : les
+         réglages de chacun y sont attachés. -->
+    <string name="canal_id" translatable="false">syncwatch</string>
+    <string name="canal_nom">Épisodes et amis</string>
+</resources>

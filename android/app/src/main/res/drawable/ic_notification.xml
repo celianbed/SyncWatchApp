@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le logo pour la barre d'état. Android n'en garde que la forme, en blanc :
+     avec l'icône de l'app, on verrait un carré plein. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="950"
+    android:viewportHeight="950">
+    <group
+        android:translateX="-37"
+        android:translateY="-31">
+        <path
+            android:pathData="M289,196 H734 A157,157 0 0 1 891,353 V602 A157,157 0 0 1 734,759 H289 A157,157 0 0 1 132,602 V353 A157,157 0 0 1 289,196 Z"
+            android:strokeWidth="72"
+            android:strokeColor="#FFFFFF" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M425,345 L655,478 L425,611 Z" />
+        <path
+            android:pathData="M440,850 H584"
+            android:strokeWidth="60"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFFF" />
+    </group>
+</vector>

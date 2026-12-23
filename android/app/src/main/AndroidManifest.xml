@@ -10,7 +10,8 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
-        android:fullBackupContent="false">
+        android:fullBackupContent="false"
+        android:networkSecurityConfig="@xml/reseau">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -32,7 +33,39 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Les liens partagés ouvrent l'app sans passer par le navigateur.
+                 Android le vérifie auprès de l'API, dans
+                 /.well-known/assetlinks.json : l'empreinte de la clé qui signe
+                 l'app doit y figurer. Mêmes chemins que lib/util/liens.dart. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="syncwatch.fr"/>
+                <data android:pathPrefix="/u/"/>
+                <data android:pathPrefix="/s/"/>
+                <data android:pathPrefix="/f/"/>
+                <data android:pathPrefix="/c/"/>
+            </intent-filter>
+            <!-- Le lien « J'ai déjà l'app » de la page web. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="syncwatch"/>
+            </intent-filter>
         </activity>
+        <!-- Notifications reçues app fermée : c'est Android qui les affiche. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="@string/canal_id" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/ic_launcher_background" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

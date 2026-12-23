@@ -33,6 +33,27 @@ class PageGlace extends CupertinoPageTransitionsBuilder {
   );
 }
 
+/// La même sur Android, avec la transition du système : son geste de retour
+/// laisse voir la page d'avant.
+class PageGlaceAndroid extends PredictiveBackPageTransitionsBuilder {
+  const PageGlaceAndroid();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => super.buildTransitions(
+    route,
+    context,
+    animation,
+    secondaryAnimation,
+    CustomPaint(painter: const BleuNuit(), child: child),
+  );
+}
+
 /// Le bleu nuit de l'app et sa lumière froide.
 class BleuNuit extends CustomPainter {
   const BleuNuit();
