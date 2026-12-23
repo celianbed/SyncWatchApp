@@ -77,22 +77,22 @@ void main() {
     testWidgets('un avis signalé disparaît, et la feuille le dit', (tester) async {
       await monterAction(tester,
           (c) => ouvrirSignalement(c, idAvis: 7, quoi: 'cet avis'));
-      expect(find.textContaining('tu ne verras plus cet avis'), findsOneWidget);
+      expect(find.textContaining('Tu ne verras plus cet avis'), findsOneWidget);
     });
 
     testWidgets('signaler une personne ne la masque pas : on propose de bloquer',
         (tester) async {
       await monterAction(
           tester, (c) => ouvrirSignalement(c, idVise: 2, quoi: 'Kenan'));
-      expect(find.textContaining('tu ne verras plus'), findsNothing);
-      expect(find.textContaining('bloque-la'), findsOneWidget);
+      expect(find.textContaining('Tu ne verras plus'), findsNothing);
+      expect(find.textContaining('Bloque cette personne'), findsOneWidget);
     });
 
     testWidgets('une collection signalée disparaît, et la feuille le dit',
         (tester) async {
       await monterAction(tester,
           (c) => ouvrirSignalement(c, idCollection: 5, quoi: 'cette collection'));
-      expect(find.textContaining('tu ne verras plus cette collection'),
+      expect(find.textContaining('Tu ne verras plus cette collection'),
           findsOneWidget);
     });
 

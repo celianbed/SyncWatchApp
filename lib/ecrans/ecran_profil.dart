@@ -419,8 +419,8 @@ class _EcranProfilState extends State<EcranProfil>
   Future<void> _confirmerSuppression(BuildContext context) async {
     if (await confirmer(context,
             titre: 'Supprimer ton compte ?',
-            message: 'Tout sera effacé : ton suivi, tes épisodes vus, tes avis et '
-                'tes abonnements. Tu ne pourras pas revenir en arrière.',
+            message: 'Ton suivi, tes épisodes vus, tes avis et tes abonnements '
+                'seront effacés. Tu ne pourras pas revenir en arrière.',
             action: 'Supprimer') &&
         context.mounted) {
       await _supprimer(context);

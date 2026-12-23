@@ -29,21 +29,21 @@ class _Diapo {
 
 const _diapos = [
   _Diapo(
-    titre: 'Tes séries et tes films\nau même endroit',
+    titre: 'Suivi de séries\net films',
     texte:
-        'Ajoute ce que tu regardes, tu retrouves tout ici.',
+        'Tout ce que tu ajoutes se retrouve ici.',
     maquette: _MaquetteBibliotheque(),
   ),
   _Diapo(
-    titre: 'Tu en étais où\ndéjà ?',
+    titre: 'Le prochain\népisode',
     texte:
-        'Coche les épisodes que tu as vus, on te montre le prochain.',
+        'Coche un épisode pour voir le suivant.',
     maquette: _MaquetteReprise(),
   ),
   _Diapo(
-    titre: 'Ne rate plus\nun épisode',
+    titre: 'Les nouvelles\nsorties',
     texte:
-        'Tu reçois une notif quand un nouvel épisode est sorti.',
+        'Une notif quand un épisode est sorti.',
     maquette: _MaquetteNotification(),
   ),
 ];

@@ -502,7 +502,7 @@ class _FeuilleAvisState extends State<_FeuilleAvis> {
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => setState(() {}), // active le bouton
               decoration: const InputDecoration(
-                hintText: 'Tu en as pensé quoi ? (facultatif)',
+                hintText: 'Ton avis (facultatif)',
                 alignLabelWithHint: true,
               ),
             ),

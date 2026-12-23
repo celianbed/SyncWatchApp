@@ -44,8 +44,8 @@ Future<bool> ouvrirSignalement(
     builder: (_) => _FeuilleSignalement(
       quoi: quoi,
       suite: idVise == null
-          ? 'De ton côté, tu ne verras plus $quoi.'
-          : 'Pour ne plus voir cette personne, bloque-la.',
+          ? 'Tu ne verras plus $quoi.'
+          : 'Bloque cette personne pour ne plus la voir.',
     ),
   );
   if (saisie == null) return false;
@@ -59,7 +59,7 @@ Future<bool> ouvrirSignalement(
       'precision': ?saisie.precision,
     });
     messager.showSnackBar(const SnackBar(
-        content: Text('Signalement envoyé. On regarde ça sous 24 h.')));
+        content: Text('Signalement envoyé. Il sera lu sous 24 h.')));
     return true;
   } on ExceptionApi catch (e) {
     messager.showSnackBar(SnackBar(content: Text(e.message)));
@@ -118,7 +118,7 @@ class _FeuilleSignalementState extends State<_FeuilleSignalement> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
                 child: Text(
-                    'On regarde chaque signalement sous 24 heures. '
+                    'Chaque signalement est lu sous 24 heures. '
                     '${widget.suite}',
                     style: typo.bodySmall),
               ),
@@ -149,7 +149,7 @@ class _FeuilleSignalementState extends State<_FeuilleSignalement> {
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
                     labelText: 'Précision (facultatif)',
-                    hintText: 'C’est quoi le problème ?',
+                    hintText: 'Détail du problème',
                   ),
                 ),
               ),

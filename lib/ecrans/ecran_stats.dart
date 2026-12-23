@@ -245,8 +245,8 @@ class _Contenu extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 28, 16, 14),
             child: Text(
               periode == _periodes.length - 1
-                  ? 'Rien pour l’instant. Coche un épisode ou un film et ça '
-                        'se remplira.'
+                  ? 'Rien pour l’instant. Coche un épisode ou un film '
+                        'pour commencer.'
                   : 'Tu n’as rien regardé ${_periodes[periode].$3}.',
               style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
@@ -394,8 +394,8 @@ class _Resume extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 s.minutesPrecedentes == null
-                    ? 'Dont ${s.episodesRattrapes} épisodes cochés d’un coup, '
-                          'absents du calendrier.'
+                    ? 'Dont ${s.episodesRattrapes} épisodes cochés d’un coup '
+                          'et absents du calendrier.'
                     : 'Sans compter ${s.episodesRattrapes} épisodes cochés '
                           'd’un coup.',
                 style: typo.labelSmall,

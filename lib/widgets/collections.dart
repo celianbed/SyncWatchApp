@@ -809,7 +809,7 @@ class _FeuilleAjoutState extends State<_FeuilleAjout> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
               child: Text(
-                  'Pas encore de collection. Crées-en une, le titre ira dedans.',
+                  'Pas encore de collection. Crée la première pour y mettre ce titre.',
                   style: typo.bodySmall),
             ),
         ],

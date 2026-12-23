@@ -210,7 +210,7 @@ class _EcranConnexionState extends State<EcranConnexion> {
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          'Tes séries et tes films au même endroit',
+                          'Séries et films entre amis',
                           style: typo.bodySmall,
                           textAlign: TextAlign.center,
                         ),
@@ -432,7 +432,7 @@ class _FeuilleMotDePasseOublieState extends State<_FeuilleMotDePasseOublie> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Si un compte existe avec cette adresse, le lien arrive par mail.',
+            'Le lien arrive par mail si un compte existe avec cette adresse.',
           ),
         ),
       );
@@ -464,7 +464,7 @@ class _FeuilleMotDePasseOublieState extends State<_FeuilleMotDePasseOublie> {
           Text('Mot de passe oublié', style: typo.titleLarge),
           const SizedBox(height: 8),
           Text(
-            'Entre ton adresse mail, on t’envoie un lien pour le changer.',
+            'Tu vas recevoir un lien par mail pour le changer.',
             style: typo.bodySmall,
           ),
           const SizedBox(height: 20),
@@ -630,7 +630,7 @@ class _PanneauVerificationState extends State<_PanneauVerification> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Si ton compte n’est pas encore confirmé, tu vas recevoir un mail.',
+              'Tu vas recevoir un mail si ton compte n’est pas encore confirmé.',
             ),
           ),
         );
@@ -689,7 +689,7 @@ class _PanneauVerificationState extends State<_PanneauVerification> {
         ),
         const SizedBox(height: 8),
         Text(
-          'On t’a envoyé un lien de confirmation. Ouvre-le, puis reviens ici.',
+          'Ouvre le lien de confirmation puis reviens ici.',
           style: typo.bodySmall,
           textAlign: TextAlign.center,
         ),

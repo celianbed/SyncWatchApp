@@ -55,15 +55,15 @@ void main() {
     testWidgets('trois diapos, la dernière invitant à commencer',
         (tester) async {
       await ouvrir(tester);
-      expect(find.textContaining('au même endroit'), findsOneWidget);
+      expect(find.textContaining('Suivi de séries'), findsOneWidget);
 
       await tester.tap(find.text('Suivant'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Tu en étais où'), findsOneWidget);
+      expect(find.textContaining('Le prochain'), findsOneWidget);
 
       await tester.tap(find.text('Suivant'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('un épisode'), findsOneWidget);
+      expect(find.textContaining('Les nouvelles'), findsOneWidget);
       expect(find.text('C’est parti !'), findsOneWidget);
     });
 

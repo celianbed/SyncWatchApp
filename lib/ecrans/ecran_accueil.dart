@@ -349,7 +349,7 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
                   if (entrees.isEmpty)
                     const _CarteVide(
                       texte:
-                          'Rien à regarder pour l’instant.\nJette un œil aux tendances juste en dessous.',
+                          'Rien à regarder pour l’instant.\nLes tendances sont en dessous.',
                     )
                   else
                     for (final entree in entrees) ...[
