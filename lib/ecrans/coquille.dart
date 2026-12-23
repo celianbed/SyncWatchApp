@@ -106,7 +106,7 @@ class _CoquilleState extends State<Coquille> {
           // iOS 26 : le contenu qui remonte sous l'heure et la batterie se
           // fond dans un léger flou, comme dans les apps d'Apple. Hors iOS 26,
           // le paquet ne dessine rien.
-          if (_verre && !_lumiere)
+          if (_verre && !_lumiere && !_couche)
             CNScrollEdgeEffect(
               edge: CNScrollEdge.top,
               height: MediaQuery.paddingOf(context).top,
@@ -120,8 +120,7 @@ class _CoquilleState extends State<Coquille> {
       // En paysage, seul le feed d'extraits est atteignable (les autres écrans
       // restent verrouillés en portrait) : la barre masquerait le bas de la
       // bande-annonce sans donner accès à quoi que ce soit d'autre.
-      bottomNavigationBar:
-          MediaQuery.orientationOf(context) == Orientation.landscape
+      bottomNavigationBar: _couche
           ? null
           : _verre
           ? _barreDeVerre()
@@ -166,6 +165,10 @@ class _CoquilleState extends State<Coquille> {
   }
 
   bool get _verre => verreNatif;
+
+  /// Téléphone couché : seule la bande-annonce des extraits est à l'écran.
+  bool get _couche =>
+      MediaQuery.orientationOf(context) == Orientation.landscape;
 
   /// L'accueil et le profil ont leur propre lumière : pas de bande par-dessus.
   bool get _lumiere => _index == 0 || _index == 5;

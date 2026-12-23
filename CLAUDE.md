@@ -59,10 +59,15 @@ détaille la configuration iOS (push, Sign in with Apple, Google Sign-In).
   par une version publiée sans reporter les patchs :
   - `playerId` n'accepte que `[A-Za-z0-9_]` : un tiret dans l'id YouTube
     cassait le lecteur, parce que l'id sert de nom de variable JavaScript ;
-  - `close()` n'attend pas un lecteur qui n'est jamais devenu prêt.
+  - `close()` n'attend pas un lecteur qui n'est jamais devenu prêt ;
+  - `_decideNavigation` ne laisse aucun lien du lecteur (logo, titre, chaîne)
+    ouvrir YouTube ou remplacer la page.
 
-  `test/lecteur_youtube_test.dart` couvre ces deux points, avec une fausse
+  `test/lecteur_youtube_test.dart` couvre ces trois points, avec une fausse
   plateforme WebView.
+- `YoutubePlayer` ne doit jamais changer de place dans l'arbre : recréé, il
+  recharge la page et la vidéo reste arrêtée sur le logo YouTube (c'était le
+  cas en tournant le téléphone).
 - Les push ne se testent que sur un appareil réel : le simulateur n'a pas de
   jeton APNs.
 - Ne jamais journaliser un jeton, un mot de passe ou un `id_token`.

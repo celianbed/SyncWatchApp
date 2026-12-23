@@ -12,6 +12,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../api/client_api.dart';
 import '../theme.dart';
+import 'garde_bande_annonce.dart';
 
 class BoutonBandeAnnonce extends StatefulWidget {
   /// « series » ou « films » — le segment de l'API.
@@ -56,7 +57,6 @@ class _BoutonBandeAnnonceState extends State<BoutonBandeAnnonce> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => _FeuilleLecteur(cle: _cle!, titre: widget.titre),
     );
   }
@@ -92,6 +92,11 @@ class _FeuilleLecteurState extends State<_FeuilleLecteur> {
   late final YoutubePlayerController _controleur;
   bool _indisponible = false;
 
+  /// Vidéo refusée par YouTube, ou qui ne démarre jamais : comme dans le feed.
+  late final _garde = GardeBandeAnnonce(surChangement: (indisponible) {
+    if (mounted) setState(() => _indisponible = indisponible);
+  });
+
   @override
   void initState() {
     super.initState();
@@ -106,23 +111,22 @@ class _FeuilleLecteurState extends State<_FeuilleLecteur> {
         origin: null,
       ),
     );
-    _controleur.stream.listen((valeur) {
-      final casse = valeur.error != YoutubeError.none;
-      if (casse != _indisponible && mounted) {
-        setState(() => _indisponible = casse);
-      }
-    });
+    _controleur.stream.listen(_garde.surValeur);
+    _garde.nouvelleVideo(actif: true);
   }
 
   @override
   void dispose() {
+    _garde.dispose();
     _controleur.close();
     super.dispose();
   }
 
   /// Secours : certaines vidéos refusent de jouer intégrées (choix de l'ayant
   /// droit, contrôle anti-robot de YouTube…), parfois sans renvoyer d'erreur.
-  /// L'app YouTube, elle, les lit toujours.
+  /// L'app YouTube, elle, les lit toujours. C'est la seule sortie vers YouTube,
+  /// et elle n'est proposée que dans ce cas : sous une vidéo qui marche, on
+  /// touchait le bouton sans le vouloir.
   Future<void> _ouvrirYoutube() async {
     final uri = Uri.parse('https://www.youtube.com/watch?v=${widget.cle}');
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
@@ -158,30 +162,35 @@ class _FeuilleLecteurState extends State<_FeuilleLecteur> {
             const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: _indisponible
-                  // certaines vidéos interdisent l'intégration : le lecteur
-                  // reste noir, autant l'expliquer (le bouton YouTube est dessous).
-                  ? Container(
-                      color: CouleursSW.surface,
-                      padding: const EdgeInsets.symmetric(vertical: 40),
-                      child: Center(
-                        child: Text(
-                            'Impossible de lire cette bande-annonce ici',
-                            style: Theme.of(context).textTheme.bodySmall,
-                            textAlign: TextAlign.center),
+              // le lecteur reste dessous : une vidéo lente finit par jouer, et
+              // le message s'efface
+              child: Stack(
+                children: [
+                  YoutubePlayer(controller: _controleur, aspectRatio: 16 / 9),
+                  if (_indisponible)
+                    Positioned.fill(
+                      child: ColoredBox(
+                        color: CouleursSW.fond,
+                        child: Center(
+                          child: Text(
+                              'Impossible de lire cette bande-annonce ici',
+                              style: Theme.of(context).textTheme.bodySmall,
+                              textAlign: TextAlign.center),
+                        ),
                       ),
-                    )
-                  : YoutubePlayer(
-                      controller: _controleur, aspectRatio: 16 / 9),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: _ouvrirYoutube,
-                icon: const Icon(Icons.open_in_new, size: 16),
-                label: const Text('Ouvrir dans YouTube'),
+                    ),
+                ],
               ),
             ),
+            if (_indisponible)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: _ouvrirYoutube,
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: const Text('Ouvrir dans YouTube'),
+                ),
+              ),
           ],
         ),
       ),

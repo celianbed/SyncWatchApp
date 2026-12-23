@@ -10,6 +10,10 @@ import 'package:http/testing.dart';
 import 'package:syncwatch_mobile/api/client_api.dart';
 import 'package:syncwatch_mobile/theme.dart';
 import 'package:syncwatch_mobile/widgets/bouton_bande_annonce.dart';
+import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+
+import 'outils/faux_webview.dart';
 
 /// [cle] nulle = l'API répond 404, comme pour un titre sans bande-annonce.
 http.Client _reseau({String? cle, List<String>? appels}) =>
@@ -56,8 +60,51 @@ void main() {
     expect(appels, contains('/films/550/bande-annonce'));
   });
 
-  // L'ouverture de la feuille n'est pas couverte : YoutubePlayer s'appuie sur
-  // webview_flutter, qui n'a pas d'implémentation de plateforme en test
-  // unitaire. La simuler reviendrait à tester la bibliothèque tierce plutôt que
-  // notre code — les trois cas ci-dessus couvrent ce qui nous appartient.
+  group('dans la fenêtre de la bande-annonce', () {
+    late FaussePlateforme plateforme;
+
+    Future<void> ouvrir(WidgetTester tester) async {
+      WebViewPlatform.instance = plateforme = FaussePlateforme();
+      api = ClientApi(client: _reseau(cle: 'abc123'));
+      await monter(tester);
+      await tester.tap(find.text('Bande-annonce'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    Future<void> message(WidgetTester tester, Map<String, Object> m) async {
+      final canal = plateforme.dernier!.canaux.values.single;
+      canal.onMessageReceived(JavaScriptMessage(
+          message: jsonEncode({...m, 'playerId': canal.name})));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    final sortie = find.text('Ouvrir dans YouTube');
+
+    testWidgets('rien ne mène à YouTube tant que la vidéo joue',
+        (tester) async {
+      await ouvrir(tester);
+      expect(sortie, findsNothing);
+      await message(tester, {'StateChange': 1});
+      await tester.pump(const Duration(seconds: 30));
+      expect(sortie, findsNothing);
+    });
+
+    testWidgets('une vidéo refusée propose YouTube', (tester) async {
+      await ouvrir(tester);
+      await message(tester, {'PlayerError': 150});
+      expect(sortie, findsOneWidget);
+    });
+
+    testWidgets('une vidéo qui ne démarre pas aussi, puis le message s\'efface',
+        (tester) async {
+      await ouvrir(tester);
+      await tester.pump(const Duration(seconds: 11));
+      expect(sortie, findsOneWidget);
+      await message(tester, {'StateChange': 1}); // réseau lent : elle joue enfin
+      expect(sortie, findsNothing);
+      expect(find.byType(YoutubePlayer), findsOneWidget);
+    });
+  });
 }

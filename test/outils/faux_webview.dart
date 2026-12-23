@@ -42,8 +42,12 @@ class FauxWebView extends PlatformWebViewController {
 class FauxNavigation extends PlatformNavigationDelegate {
   FauxNavigation(super.params) : super.implementation();
 
+  /// La règle de l'app : laisser passer un lien, ou le bloquer.
+  NavigationRequestCallback? regle;
+
   @override
-  Future<void> setOnNavigationRequest(NavigationRequestCallback f) async {}
+  Future<void> setOnNavigationRequest(NavigationRequestCallback f) async =>
+      regle = f;
   @override
   Future<void> setOnPageStarted(PageEventCallback f) async {}
   @override
@@ -62,16 +66,20 @@ class FauxNavigation extends PlatformNavigationDelegate {
   Future<void> setOnSSlAuthError(SslAuthErrorCallback f) async {}
 }
 
-/// Le WebView à l'écran : une boîte vide.
+/// Le WebView à l'écran : une boîte vide, qui reçoit les touches comme un vrai.
 class FauxWidgetWebView extends PlatformWebViewWidget {
   FauxWidgetWebView(super.params) : super.implementation();
 
   @override
-  Widget build(BuildContext context) => const SizedBox.expand();
+  Widget build(BuildContext context) => const ColoredBox(
+      key: ValueKey('page YouTube'),
+      color: Color(0xFF000000),
+      child: SizedBox.expand());
 }
 
 class FaussePlateforme extends WebViewPlatform {
   FauxWebView? dernier;
+  FauxNavigation? navigation;
 
   @override
   PlatformWebViewController createPlatformWebViewController(
@@ -81,7 +89,7 @@ class FaussePlateforme extends WebViewPlatform {
   @override
   PlatformNavigationDelegate createPlatformNavigationDelegate(
           PlatformNavigationDelegateCreationParams params) =>
-      FauxNavigation(params);
+      navigation = FauxNavigation(params);
 
   @override
   PlatformWebViewWidget createPlatformWebViewWidget(

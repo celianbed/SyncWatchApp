@@ -38,7 +38,8 @@ class _EcranDecouverteState extends State<EcranDecouverte>
   StreamSubscription<YoutubePlayerValue>? _sousEtat;
   int _index = 0;
   bool _muet = true;
-  bool _enLecture = true;
+  bool _devant = true; // faux quand une fiche couvre le feed : la vidéo attend
+  bool _pleinEcran = false; // téléphone couché : heure et batterie masquées
   bool _demarrageForce = false; // évite de relancer play en boucle sur une même vidéo
   bool _videoIndisponible = false; // trailer avec intégration bloquée (erreur YouTube)
   bool _chargement = false;
@@ -89,14 +90,13 @@ class _EcranDecouverteState extends State<EcranDecouverte>
   void didUpdateWidget(EcranDecouverte ancien) {
     super.didUpdateWidget(ancien);
     if (ancien.actif == widget.actif) return;
-    _autoriserRotation(widget.actif);
+    _autoriserRotation(widget.actif && _devant);
     if (widget.actif) {
       if (_items.isEmpty && !_chargement) {
         _charger(); // chargement paresseux : à la première ouverture de l'onglet
-      } else if (_enLecture) {
-        _controleur?.playVideo();
+      } else {
+        _reprendre();
       }
-      _garde.reprendre();
     } else {
       _controleur?.pauseVideo(); // onglet quitté : on met en pause
       _garde.suspendre();
@@ -108,9 +108,45 @@ class _EcranDecouverteState extends State<EcranDecouverte>
     if (etat != AppLifecycleState.resumed) {
       _controleur?.pauseVideo();
       _garde.suspendre();
-    } else if (widget.actif && _enLecture) {
-      _controleur?.playVideo();
-      _garde.reprendre();
+    } else {
+      _reprendre();
+    }
+  }
+
+  /// Relance la vidéo au retour sur l'onglet, dans l'app ou d'une fiche. Ne se
+  /// fie pas à l'état du lecteur : il est forcément en pause, c'est nous qui
+  /// l'y avons mis.
+  void _reprendre() {
+    if (!widget.actif || !_devant || _courant == null) return;
+    _controleur?.playVideo();
+    _garde.reprendre();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Couché, la bande-annonce prend tout l'écran : l'heure et la batterie
+    // s'effacent, puis reviennent quand on redresse le téléphone.
+    final couche =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    if (couche != _pleinEcran) {
+      _pleinEcran = couche;
+      SystemChrome.setEnabledSystemUIMode(
+          couche ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+    }
+    // Une fiche s'ouvre par-dessus, depuis le feed, une notification ou un
+    // lien : la vidéo se tait, et l'écran reste droit (les fiches ne sont
+    // dessinées que pour le portrait). Tout repart quand elle se ferme.
+    final devant = ModalRoute.isCurrentOf(context) ?? true;
+    if (devant == _devant) return;
+    _devant = devant;
+    if (!widget.actif) return;
+    _autoriserRotation(devant);
+    if (devant) {
+      _reprendre();
+    } else {
+      _controleur?.pauseVideo();
+      _garde.suspendre();
     }
   }
 
@@ -125,12 +161,11 @@ class _EcranDecouverteState extends State<EcranDecouverte>
     super.dispose();
   }
 
-  /// Suit l'état réel du lecteur : détecte les vidéos non intégrables, synchronise
-  /// l'état lecture/pause, et force le démarrage si le lecteur reste « cued ».
+  /// Suit l'état réel du lecteur : détecte les vidéos non intégrables, et force
+  /// le démarrage si le lecteur reste « cued ».
   void _surEtatLecteur(YoutubePlayerValue valeur) {
     _garde.surValeur(valeur);
     final etat = valeur.playerState;
-    final joue = etat == PlayerState.playing;
 
     // Coup de pouce : certains WKWebView chargent la vidéo en pause (cued) malgré
     // autoPlay. Dès qu'elle est prête et que l'onglet est actif, on lance.
@@ -141,8 +176,6 @@ class _EcranDecouverteState extends State<EcranDecouverte>
       _controleur?.playVideo();
       if (_muet) _controleur?.mute();
     }
-
-    if (mounted && joue != _enLecture) setState(() => _enLecture = joue);
   }
 
   Future<void> _charger() async {
@@ -184,7 +217,6 @@ class _EcranDecouverteState extends State<EcranDecouverte>
         _index = 0;
         _demarrageForce = false;
         _videoIndisponible = false;
-        _enLecture = true;
         _chargement = false;
       });
       if (ctrl != null) _garde.nouvelleVideo(actif: widget.actif);
@@ -294,50 +326,11 @@ class _EcranDecouverteState extends State<EcranDecouverte>
   }
 
   void _ouvrirFiche(ExtraitFeed e) {
-    _controleur?.pauseVideo();
-    _garde.suspendre();
-    setState(() => _enLecture = false);
-    Navigator.of(context)
-        .push(MaterialPageRoute(
-          builder: (_) => e.estSerie
-              ? EcranFicheSerie(referenceTmdb: e.referenceTmdb)
-              : EcranFicheFilm(referenceTmdb: e.referenceTmdb),
-        ))
-        .then((_) {
-      if (widget.actif && mounted) {
-        setState(() => _enLecture = true);
-        _controleur?.playVideo();
-        _garde.reprendre();
-      }
-    });
-  }
-
-  /// Bande-annonce seule, bord à bord, interface système masquée. Un tap
-  /// coupe ou remet le son, comme en portrait — le reste attend le retour
-  /// à la verticale.
-  Widget _pleinEcran() {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    final courant = _courant;
-    return GestureDetector(
-      onTap: _basculerSon,
-      child: ColoredBox(
-        color: Colors.black,
-        child: courant == null
-            ? const Center(child: CircularProgressIndicator())
-            : _videoIndisponible
-            ? Stack(fit: StackFit.expand, children: [
-                _FondIndisponible(extrait: courant),
-                Center(
-                  child: _RepliYoutube(
-                    surOuvrir: () => _ouvrirYoutube(courant.cleYoutube),
-                  ),
-                ),
-              ])
-            : Center(
-                child: YoutubePlayer(controller: _controleur!, aspectRatio: 16 / 9),
-              ),
-      ),
-    );
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => e.estSerie
+          ? EcranFicheSerie(referenceTmdb: e.referenceTmdb)
+          : EcranFicheFilm(referenceTmdb: e.referenceTmdb),
+    ));
   }
 
   void _message(String texte) {
@@ -358,13 +351,14 @@ class _EcranDecouverteState extends State<EcranDecouverte>
     if (_items.isEmpty) {
       return const _MessageVide();
     }
-    if (paysage && _controleur != null) return _pleinEcran();
     final courant = _courant;
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: CouleursSW.fond),
-        // Lecteur unique, centré, non interactif : tous les gestes vont au PageView.
+        ColoredBox(color: paysage ? Colors.black : CouleursSW.fond),
+        // Lecteur unique, centré, non interactif : tous les gestes vont au
+        // PageView. Il garde la même place dans les deux sens : déplacé, il
+        // serait recréé, la page YouTube rechargée et la vidéo arrêtée.
         Center(
           child: IgnorePointer(
             child: YoutubePlayer(controller: _controleur!, aspectRatio: 16 / 9),
@@ -381,28 +375,42 @@ class _EcranDecouverteState extends State<EcranDecouverte>
                 : const SizedBox.shrink(),
           ),
         ),
-        PageView.builder(
-          // garde la position si le feed est reconstruit (rotation…) ; la
-          // génération change à chaque rechargement complet, qui repart en haut
-          key: PageStorageKey('extraits-$_generation'),
-          scrollDirection: Axis.vertical,
-          onPageChanged: _changerPage,
-          // une page de plus en bout de feed : chargement, ou « Réessayer »
-          itemCount: _items.length + 1,
-          itemBuilder: (context, i) {
-            if (i == _items.length) {
-              return _PageSuite(echec: _suiteEnEchec, surReessayer: _chargerSuivant);
-            }
-            final e = _items[i];
-            return _PageInfos(
-              extrait: e,
-              deja: _ajoutes.contains('${e.type}:${e.referenceTmdb}'),
-              surTap: _basculerSon, // tap = couper/remettre le son (la vidéo reste en lecture)
-              surSuivre: () => _suivre(e),
-              surDetail: () => _ouvrirFiche(e),
-            );
-          },
-        ),
+        // Couché, rien par-dessus la vidéo : un tap coupe ou remet le son, le
+        // reste attend le retour à la verticale.
+        if (paysage)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _basculerSon,
+            child: courant == null
+                ? const ColoredBox(
+                    color: Colors.black,
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                : null,
+          )
+        else
+          PageView.builder(
+            // garde la position si le feed est reconstruit (rotation…) ; la
+            // génération change à chaque rechargement complet, qui repart en haut
+            key: PageStorageKey('extraits-$_generation'),
+            scrollDirection: Axis.vertical,
+            onPageChanged: _changerPage,
+            // une page de plus en bout de feed : chargement, ou « Réessayer »
+            itemCount: _items.length + 1,
+            itemBuilder: (context, i) {
+              if (i == _items.length) {
+                return _PageSuite(echec: _suiteEnEchec, surReessayer: _chargerSuivant);
+              }
+              final e = _items[i];
+              return _PageInfos(
+                extrait: e,
+                deja: _ajoutes.contains('${e.type}:${e.referenceTmdb}'),
+                surTap: _basculerSon, // tap = couper/remettre le son (la vidéo reste en lecture)
+                surSuivre: () => _suivre(e),
+                surDetail: () => _ouvrirFiche(e),
+              );
+            },
+          ),
         // Repli quand la bande-annonce refuse l'intégration : ouvrir sur YouTube.
         Align(
           alignment: const Alignment(0, -0.2),
@@ -413,28 +421,29 @@ class _EcranDecouverteState extends State<EcranDecouverte>
               : const SizedBox.shrink(),
         ),
         // Bouton son en haut à droite (au-dessus du PageView → cliquable).
-        SafeArea(
-          child: Align(
-            alignment: Alignment.topRight,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              // verre clair d'iOS 26 : la vidéo se voit à travers
-              child: verreNatif
-                  ? BoutonVideoVerre(
-                      symbole:
-                          _muet ? 'speaker.slash.fill' : 'speaker.wave.2.fill',
-                      libelle: _muet ? 'Activer le son' : 'Couper le son',
-                      surTap: _basculerSon,
-                    )
-                  : _BoutonRond(
-                      icone: _muet
-                          ? Icons.volume_off_rounded
-                          : Icons.volume_up_rounded,
-                      surTap: _basculerSon,
-                    ),
+        if (!paysage)
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                // verre clair d'iOS 26 : la vidéo se voit à travers
+                child: verreNatif
+                    ? BoutonVideoVerre(
+                        symbole:
+                            _muet ? 'speaker.slash.fill' : 'speaker.wave.2.fill',
+                        libelle: _muet ? 'Activer le son' : 'Couper le son',
+                        surTap: _basculerSon,
+                      )
+                    : _BoutonRond(
+                        icone: _muet
+                            ? Icons.volume_off_rounded
+                            : Icons.volume_up_rounded,
+                        surTap: _basculerSon,
+                      ),
+              ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -512,8 +521,13 @@ class _PageInfos extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: FilledButton.icon(
+                      child: ElevatedButton.icon(
                         onPressed: deja ? null : surSuivre,
+                        // fait : le bouton s'éteint, comme sur les fiches
+                        style: ElevatedButton.styleFrom(
+                          disabledBackgroundColor: CouleursSW.glaceActive,
+                          disabledForegroundColor: CouleursSW.texte,
+                        ),
                         icon: Icon(deja
                             ? Icons.check_rounded
                             : Icons.add_rounded),
@@ -525,6 +539,8 @@ class _PageInfos extends StatelessWidget {
                     const SizedBox(width: 12),
                     OutlinedButton.icon(
                       onPressed: surDetail,
+                      style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48)),
                       icon: const Icon(Icons.info_outline_rounded),
                       label: const Text('Détail'),
                     ),

@@ -116,6 +116,17 @@ ThemeData themeSyncWatch() {
             GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
+    // même dessin que le bouton principal, à la taille de son texte
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: CouleursSW.accent,
+        foregroundColor: Colors.white,
+        shape: const AreteGlace(
+            borderRadius: BorderRadius.all(Radius.circular(14))),
+        textStyle:
+            GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+    ),
     chipTheme: const ChipThemeData(
       backgroundColor: CouleursSW.glace,
       selectedColor: CouleursSW.glaceActive,

@@ -6,7 +6,6 @@ import 'dart:io'; // PATCH SyncWatch : micro-serveur local (origine réelle)
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:meta/meta.dart';
-import 'package:url_launcher/url_launcher.dart' as uri_launcher;
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
@@ -49,7 +48,7 @@ class YoutubePlayerController implements YoutubePlayerIFrameAPI {
       },
       onNavigationRequest: (request) {
         final uri = Uri.tryParse(request.url);
-        return _decideNavigation(uri);
+        return _decideNavigation(uri, page: request.isMainFrame);
       },
     );
 
@@ -666,8 +665,15 @@ class YoutubePlayerController implements YoutubePlayerIFrameAPI {
     return videoStateStream.map((state) => state.position);
   }
 
-  NavigationDecision _decideNavigation(Uri? uri) {
+  NavigationDecision _decideNavigation(Uri? uri, {required bool page}) {
     if (uri == null) return NavigationDecision.prevent;
+
+    // PATCH SyncWatch : on reste dans la bande-annonce. La page ne peut être
+    // que celle du lecteur, servie en local : un lien vers une chaîne ou une
+    // vidéo la remplaçait par le site de YouTube, au milieu de l'app.
+    if (page && !kIsWeb && uri.host != '127.0.0.1' && uri.scheme != 'about') {
+      return NavigationDecision.prevent;
+    }
 
     final params = uri.queryParameters;
     final host = uri.host;
@@ -693,12 +699,9 @@ class YoutubePlayerController implements YoutubePlayerIFrameAPI {
         final videoId = params['v'];
         if (videoId != null) loadVideoById(videoId: videoId);
         break;
-      case 'emb_title':
-      case 'emb_logo':
-      case 'social':
-      case 'wl_button':
-        uri_launcher.launchUrl(uri);
-        break;
+      // PATCH SyncWatch : le titre, le logo et les partages (emb_title,
+      // emb_logo, social, wl_button) ouvraient YouTube ou Safari. Pour y aller,
+      // il y a le bouton de l'app.
     }
 
     return NavigationDecision.prevent;
