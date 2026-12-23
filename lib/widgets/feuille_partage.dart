@@ -91,7 +91,8 @@ class _FeuillePartageState extends State<_FeuillePartage> {
               subtitle: Text(
                 moi.profilPartage
                     ? 'Toute personne qui a ton lien voit ton avatar, tes '
-                          'préférés, tes genres et tes chiffres.'
+                          'chiffres, tes genres, tes préférés, tes collections '
+                          'publiques et tes dernières notes.'
                     : 'Pour l’instant, seuls les membres de SyncWatch voient '
                           'ton profil.',
                 style: typo.bodySmall,
