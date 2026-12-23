@@ -455,15 +455,10 @@ class _PageInfos extends StatelessWidget {
     required this.surDetail,
   });
 
-  String get _meta {
-    final parts = <String>[
-      if (extrait.annee != null) '${extrait.annee}',
-      extrait.estSerie ? 'Série' : 'Film',
-      if (extrait.noteMoyenne != null)
-        '★ ${extrait.noteMoyenne!.toStringAsFixed(1)}',
-    ];
-    return parts.join('  ·  ');
-  }
+  String get _meta => [
+        if (extrait.annee != null) '${extrait.annee}',
+        extrait.estSerie ? 'Série' : 'Film',
+      ].join('  ·  ');
 
   @override
   Widget build(BuildContext context) {
@@ -482,7 +477,7 @@ class _PageInfos extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0xE60F172A), CouleursSW.fond],
+                colors: [Color(0x000D1424), Color(0xE60D1424), CouleursSW.fond],
               ),
             ),
             child: Column(
@@ -494,9 +489,18 @@ class _PageInfos extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 6),
-                Text(_meta,
-                    style: typo.bodySmall
-                        ?.copyWith(color: CouleursSW.accentSecondaire)),
+                Text.rich(
+                  TextSpan(text: _meta, children: [
+                    if (extrait.noteMoyenne case final note?) ...[
+                      const TextSpan(text: '  ·  '),
+                      const TextSpan(
+                          text: '★ ',
+                          style: TextStyle(color: CouleursSW.etoile)),
+                      TextSpan(text: note.toStringAsFixed(1)),
+                    ],
+                  ]),
+                  style: typo.bodySmall,
+                ),
                 if (extrait.apercu != null) ...[
                   const SizedBox(height: 10),
                   Text(extrait.apercu!,

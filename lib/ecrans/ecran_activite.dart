@@ -123,7 +123,7 @@ class _LigneActivite extends StatelessWidget {
                             TextSpan(
                                 text: '  ★ ${e.note}/10',
                                 style: const TextStyle(
-                                    color: CouleursSW.accentSecondaire,
+                                    color: CouleursSW.etoile,
                                     fontWeight: FontWeight.w700)),
                         ],
                       ),

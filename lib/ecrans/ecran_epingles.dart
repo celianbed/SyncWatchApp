@@ -235,7 +235,7 @@ class _Places extends StatelessWidget {
                   height: _hauteur,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: CouleursSW.surface.withValues(alpha: .5),
+                    color: CouleursSW.glace,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: Colors.white.withValues(alpha: .08),
@@ -323,18 +323,18 @@ class _Grille extends StatelessWidget {
                           color: Colors.black.withValues(alpha: .35),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: CouleursSW.accent,
+                            color: CouleursSW.texte,
                             width: 3,
                           ),
                         ),
                         child: Center(
                           child: CircleAvatar(
                             radius: 16,
-                            backgroundColor: CouleursSW.accent,
+                            backgroundColor: CouleursSW.texte,
                             child: Text(
                               '${rang + 1}',
                               style: typo.titleMedium?.copyWith(
-                                color: Colors.white,
+                                color: CouleursSW.fond,
                               ),
                             ),
                           ),

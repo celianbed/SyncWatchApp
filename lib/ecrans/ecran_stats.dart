@@ -185,11 +185,6 @@ class _EcranStatsState extends State<EcranStats> with RafraichitSiPerime {
                       fontWeight: FontWeight.w600,
                     ),
                     selected: i == _type,
-                    showCheckmark: false,
-                    backgroundColor: CouleursSW.surface,
-                    selectedColor: CouleursSW.accent,
-                    side: BorderSide.none,
-                    shape: const StadiumBorder(),
                     onSelected: (_) => _filtrer(type: i),
                   ),
                 ],
@@ -358,7 +353,7 @@ class _Resume extends StatelessWidget {
                         ? Icons.arrow_upward_rounded
                         : Icons.arrow_downward_rounded,
                     size: 15,
-                    color: CouleursSW.accentSecondaire,
+                    color: CouleursSW.texte,
                   ),
                   const SizedBox(width: 4),
                   Expanded(

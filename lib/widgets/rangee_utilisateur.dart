@@ -40,7 +40,7 @@ class _RangeeUtilisateurState extends State<RangeeUtilisateur> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(avant
                 ? 'Tu ne suis plus ${u.pseudo}'
-                : 'Tu suis ${u.pseudo} ✓')));
+                : 'Tu suis ${u.pseudo}')));
       }
     } on ExceptionApi catch (e) {
       if (!mounted) return;

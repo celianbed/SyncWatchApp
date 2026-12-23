@@ -56,7 +56,7 @@ class _FeuilleRecommanderState extends State<_FeuilleRecommander> {
       });
       if (!mounted) return;
       Navigator.of(context).pop();
-      messagerie.showSnackBar(SnackBar(content: Text('Recommandé à ${u.pseudo} ✓')));
+      messagerie.showSnackBar(SnackBar(content: Text('Recommandé à ${u.pseudo}')));
     } on ExceptionApi catch (e) {
       if (!mounted) return;
       setState(() => _enCours = null);
@@ -82,7 +82,7 @@ class _FeuilleRecommanderState extends State<_FeuilleRecommander> {
                 radius: 20,
                 backgroundColor: CouleursSW.fond,
                 child: Icon(Icons.ios_share,
-                    color: CouleursSW.accent, size: 19),
+                    color: CouleursSW.texte, size: 19),
               ),
               title: Text('Envoyer un lien', style: typo.titleMedium),
               subtitle: Text('Par Messages, WhatsApp…', style: typo.bodySmall),
@@ -122,7 +122,7 @@ class _FeuilleRecommanderState extends State<_FeuilleRecommander> {
                                 height: 18,
                                 child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.send_rounded,
-                                color: CouleursSW.accent, size: 20),
+                                color: CouleursSW.texteSecondaire, size: 20),
                         onTap: _enCours == null ? () => _recommander(u) : null,
                       );
                     },

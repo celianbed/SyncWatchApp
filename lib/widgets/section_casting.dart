@@ -113,7 +113,7 @@ class _CarteActeur extends StatelessWidget {
                     ? 'Dans 1 titre que tu as vu'
                     : 'Dans ${membre.dejaVuDans} titres que tu as vus',
                 style: typo.labelSmall?.copyWith(
-                    color: CouleursSW.accentSecondaire,
+                    color: CouleursSW.texte,
                     fontWeight: FontWeight.w700),
                 maxLines: 2),
           ],

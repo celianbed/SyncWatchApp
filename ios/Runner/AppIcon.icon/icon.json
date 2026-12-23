@@ -1,0 +1,94 @@
+{
+ "fill": {
+  "linear-gradient": [
+   "srgb:0.14902,0.19608,0.29412,1.00000",
+   "srgb:0.05098,0.07843,0.14118,1.00000"
+  ],
+  "orientation": {
+   "start": {
+    "x": 0.5,
+    "y": 0
+   },
+   "stop": {
+    "x": 0.5,
+    "y": 0.9
+   }
+  }
+ },
+ "groups": [
+  {
+   "name": "Triangle",
+   "layers": [
+    {
+     "name": "triangle",
+     "image-name": "triangle.png",
+     "glass": false,
+     "fill": {
+      "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+     }
+    }
+   ],
+   "shadow": {
+    "kind": "none",
+    "opacity": 0.5
+   },
+   "translucency": {
+    "enabled": false,
+    "value": 0.5
+   }
+  },
+  {
+   "name": "Disque",
+   "layers": [
+    {
+     "name": "disque",
+     "image-name": "disque.png",
+     "glass": true,
+     "fill": {
+      "linear-gradient": [
+       "srgb:0.61569,0.43922,1.00000,1.00000",
+       "srgb:0.45490,0.25098,0.91765,1.00000"
+      ]
+     }
+    }
+   ],
+   "specular": true,
+   "shadow": {
+    "kind": "neutral",
+    "opacity": 0.5
+   },
+   "translucency": {
+    "enabled": false,
+    "value": 0.5
+   }
+  },
+  {
+   "name": "Cadre",
+   "layers": [
+    {
+     "name": "cadre",
+     "image-name": "cadre.png",
+     "glass": true,
+     "fill": {
+      "linear-gradient": [
+       "srgb:1.00000,1.00000,1.00000,1.00000",
+       "srgb:0.89412,0.91765,0.96863,1.00000"
+      ]
+     }
+    }
+   ],
+   "specular": true,
+   "shadow": {
+    "kind": "neutral",
+    "opacity": 0.5
+   },
+   "translucency": {
+    "enabled": false,
+    "value": 0.5
+   }
+  }
+ ],
+ "supported-platforms": {
+  "squares": "shared"
+ }
+}

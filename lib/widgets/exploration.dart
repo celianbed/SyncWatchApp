@@ -73,9 +73,6 @@ class PucesGenres extends StatelessWidget {
           return ActionChip(
             label: Text(libelle),
             labelStyle: _styleLibelle(context, actif: false),
-            backgroundColor: CouleursSW.surface,
-            side: BorderSide.none,
-            shape: const StadiumBorder(),
             onPressed: () =>
                 ouvrirListe(context, libelle, '/search/genre', {'genre': cle}),
           );
@@ -132,11 +129,6 @@ class _RangeePlateformesState extends State<RangeePlateformes> {
                 label: Text(plateforme.$2),
                 labelStyle: _styleLibelle(context, actif: actif),
                 selected: actif,
-                showCheckmark: false,
-                backgroundColor: CouleursSW.surface,
-                selectedColor: CouleursSW.accent,
-                side: BorderSide.none,
-                shape: const StadiumBorder(),
                 onSelected: (_) => setState(() => _choisie = plateforme),
               );
             },
@@ -152,5 +144,5 @@ class _RangeePlateformesState extends State<RangeePlateformes> {
 
 TextStyle? _styleLibelle(BuildContext context, {required bool actif}) =>
     Theme.of(context).textTheme.bodyMedium?.copyWith(
-        color: actif ? Colors.white : CouleursSW.texte,
+        color: CouleursSW.texte,
         fontWeight: actif ? FontWeight.w600 : FontWeight.w500);

@@ -11,6 +11,7 @@ import '../util/rafraichissement.dart';
 import '../util/snack.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
+import '../widgets/fond_glace.dart';
 import '../util/marges.dart';
 import '../widgets/affiche_tmdb.dart';
 import '../widgets/exploration.dart';
@@ -231,7 +232,7 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
     });
     afficherAnnulable(
       ScaffoldMessenger.of(context),
-      texte: '${entree.serie.titre} ${entree.episode.code} marqué vu ✓',
+      texte: '${entree.serie.titre} ${entree.episode.code} marqué vu',
       libelleAction: 'Annuler',
       surAction: () => _annulerVu(entree),
     );
@@ -269,7 +270,7 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
   }
 
   /// [remplace] : vide la file d'attente avant d'afficher. Un refus du serveur
-  /// arrivait sinon quatre secondes après la confirmation « marqué vu ✓ », qui
+  /// arrivait sinon quatre secondes après la confirmation « marqué vu », qui
   /// occupait encore l'écran — on lisait une confirmation, puis son démenti.
   void _message(String texte, {bool remplace = false}) {
     if (!mounted) return;
@@ -280,248 +281,252 @@ class _EcranAccueilState extends State<EcranAccueil> with RafraichitSiPerime {
 
   String _salutation() {
     final heure = DateTime.now().hour;
-    return heure >= 18 || heure < 5 ? 'Bonsoir 👋' : 'Bonjour 👋';
+    return heure >= 18 || heure < 5 ? 'Bonsoir' : 'Bonjour';
   }
 
   @override
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
     // le bas reste libre : la liste défile sous la barre d'onglets flottante
-    return SafeArea(
-      bottom: false,
-      child: RefreshIndicator(
-        // geste explicite : c'est le seul cas où les tendances se redemandent
-        onRefresh: () => _rafraichir(avecDecouverte: true),
-        child: FutureBuilder(
-          future: _entrees,
-          builder: (context, instantane) {
-            if (instantane.connectionState == ConnectionState.waiting) {
-              return const AvecMentionReveil(child: SqueletteListe());
-            }
-            if (instantane.hasError) {
-              return _MessageCentre(
-                icone: Icons.cloud_off,
-                texte: instantane.error is ExceptionApi
-                    ? '${instantane.error}'
-                    : 'Ça n’a pas marché.',
-                surReessayer: _rafraichir,
-              );
-            }
-            // Le prochain épisode recalculé sur place prime sur celui que le
-            // serveur avait envoyé ; une série dont tout le diffusé est vu
-            // quitte la liste, exactement comme le ferait l'API.
-            final entrees = [
-              for (final e in instantane.data ?? <AccueilEntree>[])
-                ?_avecProchainLocal(e),
-            ];
-            return ListView(
-              padding: sousLaBarre(
-                  context, const EdgeInsets.fromLTRB(24, 16, 24, 24)),
-              children: [
-                Row(
-                  children: [
-                    Text(_salutation(), style: typo.bodySmall),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.dynamic_feed_outlined,
-                        color: CouleursSW.texteSecondaire,
-                      ),
-                      tooltip: 'Activité de tes abonnements',
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const EcranActivite(),
+    return LumiereAttendue(
+      source: _entrees,
+      affiche: afficheEnCours,
+      child: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          // geste explicite : c'est le seul cas où les tendances se redemandent
+          onRefresh: () => _rafraichir(avecDecouverte: true),
+          child: FutureBuilder(
+            future: _entrees,
+            builder: (context, instantane) {
+              if (instantane.connectionState == ConnectionState.waiting) {
+                return const AvecMentionReveil(child: SqueletteListe());
+              }
+              if (instantane.hasError) {
+                return _MessageCentre(
+                  icone: Icons.cloud_off,
+                  texte: instantane.error is ExceptionApi
+                      ? '${instantane.error}'
+                      : 'Ça n’a pas marché.',
+                  surReessayer: _rafraichir,
+                );
+              }
+              // Le prochain épisode recalculé sur place prime sur celui que le
+              // serveur avait envoyé ; une série dont tout le diffusé est vu
+              // quitte la liste, exactement comme le ferait l'API.
+              final entrees = [
+                for (final e in instantane.data ?? <AccueilEntree>[])
+                  ?_avecProchainLocal(e),
+              ];
+              return ListView(
+                padding: sousLaBarre(
+                    context, const EdgeInsets.fromLTRB(24, 16, 24, 24)),
+                children: [
+                  Row(
+                    children: [
+                      Text(_salutation(), style: typo.bodySmall),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.dynamic_feed_outlined,
+                          color: CouleursSW.texteSecondaire,
+                        ),
+                        tooltip: 'Activité de tes abonnements',
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const EcranActivite(),
+                          ),
                         ),
                       ),
-                    ),
-                    const ClocheNotifications(),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                const PucesGenres(),
-                const SizedBox(height: 20),
-                Text('À regarder ce soir', style: typo.headlineMedium),
-                const SizedBox(height: 16),
-                if (entrees.isEmpty)
-                  const _CarteVide(
-                    texte:
-                        'Rien à regarder pour l’instant.\nJette un œil aux tendances juste en dessous.',
-                  )
-                else
-                  for (final entree in entrees) ...[
-                    _CarteEpisode(
-                      entree: entree,
-                      progression: _progression(entree),
-                      vu: _marques.contains(entree.episode.idEpisode),
-                      surVu: () => _marquerVu(entree),
-                      surOuvrir: () => _ouvrirSerie(entree),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                // Suggestions perso. « Reprendre une série » répétait ici
-                // les séries de « ce soir » ; la rangée se cache si rien ne
-                // ressort (compte neuf, panne).
-                FutureBuilder<List<ResultatRecherche>>(
-                  future: _pourToi,
-                  builder: (context, instantane) {
-                    final suggestions = instantane.data ?? const [];
-                    if (suggestions.isEmpty) return const SizedBox.shrink();
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: Column(
+                      const ClocheNotifications(),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  const PucesGenres(),
+                  const SizedBox(height: 20),
+                  Text('À regarder ce soir', style: typo.headlineMedium),
+                  const SizedBox(height: 16),
+                  if (entrees.isEmpty)
+                    const _CarteVide(
+                      texte:
+                          'Rien à regarder pour l’instant.\nJette un œil aux tendances juste en dessous.',
+                    )
+                  else
+                    for (final entree in entrees) ...[
+                      _CarteEpisode(
+                        entree: entree,
+                        progression: _progression(entree),
+                        vu: _marques.contains(entree.episode.idEpisode),
+                        surVu: () => _marquerVu(entree),
+                        surOuvrir: () => _ouvrirSerie(entree),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  // Suggestions perso. « Reprendre une série » répétait ici
+                  // les séries de « ce soir » ; la rangée se cache si rien ne
+                  // ressort (compte neuf, panne).
+                  FutureBuilder<List<ResultatRecherche>>(
+                    future: _pourToi,
+                    builder: (context, instantane) {
+                      final suggestions = instantane.data ?? const [];
+                      if (suggestions.isEmpty) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _EnteteSection(
+                              titre: 'Tu pourrais aimer',
+                              sousTitre:
+                                  'Selon ce que tu regardes',
+                              surVoirTout: () =>
+                                  _voirListe('Tu pourrais aimer', suggestions),
+                            ),
+                            const SizedBox(height: 14),
+                            RangeeResultats(
+                              resultats: suggestions,
+                              surOuvrir: _ouvrirResultat,
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  // ---- Bloc découverte ----
+                  const SizedBox(height: 28),
+                  FutureBuilder(
+                    future: _tendances,
+                    builder: (context, tendancesInstantane) {
+                      final tendances = tendancesInstantane.data ?? [];
+                      return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _EnteteSection(
-                            titre: 'Tu pourrais aimer',
-                            sousTitre:
-                                'Selon ce que tu regardes',
-                            surVoirTout: () =>
-                                _voirListe('Tu pourrais aimer', suggestions),
+                            titre: 'Tendances cette semaine',
+                            surVoirTout: tendances.isEmpty
+                                ? null
+                                : () => ouvrirListe(
+                                    context,
+                                    'Tendances cette semaine',
+                                    '/search/tendances',
+                                  ),
                           ),
                           const SizedBox(height: 14),
-                          RangeeResultats(
-                            resultats: suggestions,
-                            surOuvrir: _ouvrirResultat,
-                          ),
+                          if (tendancesInstantane.connectionState ==
+                              ConnectionState.waiting)
+                            const SizedBox(
+                              height: 120,
+                              child: Center(child: CircularProgressIndicator()),
+                            )
+                          else if (tendances.isEmpty)
+                            Text(
+                              'Les tendances n’ont pas chargé.',
+                              style: typo.bodySmall,
+                              textAlign: TextAlign.center,
+                            )
+                          else ...[
+                            // la tendance n°1 en pleine largeur, le reste en rangée
+                            _CarteHero(
+                              resultat: tendances.first,
+                              surOuvrir: () => _ouvrirResultat(tendances.first),
+                            ),
+                            const SizedBox(height: 14),
+                            RangeeResultats(
+                              resultats: tendances.skip(1).toList(),
+                              surOuvrir: _ouvrirResultat,
+                            ),
+                          ],
                         ],
-                      ),
-                    );
-                  },
-                ),
-                // ---- Bloc découverte ----
-                const SizedBox(height: 28),
-                FutureBuilder(
-                  future: _tendances,
-                  builder: (context, tendancesInstantane) {
-                    final tendances = tendancesInstantane.data ?? [];
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _EnteteSection(
-                          titre: 'Tendances cette semaine',
-                          surVoirTout: tendances.isEmpty
-                              ? null
-                              : () => ouvrirListe(
-                                  context,
-                                  'Tendances cette semaine',
-                                  '/search/tendances',
-                                ),
-                        ),
-                        const SizedBox(height: 14),
-                        if (tendancesInstantane.connectionState ==
-                            ConnectionState.waiting)
-                          const SizedBox(
-                            height: 120,
-                            child: Center(child: CircularProgressIndicator()),
-                          )
-                        else if (tendances.isEmpty)
-                          Text(
-                            'Les tendances n’ont pas chargé.',
-                            style: typo.bodySmall,
-                            textAlign: TextAlign.center,
-                          )
-                        else ...[
-                          // la tendance n°1 en pleine largeur, le reste en rangée
-                          _CarteHero(
-                            resultat: tendances.first,
-                            surOuvrir: () => _ouvrirResultat(tendances.first),
-                          ),
-                          const SizedBox(height: 14),
-                          RangeeResultats(
-                            resultats: tendances.skip(1).toList(),
-                            surOuvrir: _ouvrirResultat,
-                          ),
-                        ],
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 24),
-                RangeePlateformes(
-                  surOuvrir: _ouvrirResultat,
-                  entete: (titre, sousTitre, surVoirTout) => _EnteteSection(
-                    titre: titre,
-                    sousTitre: sousTitre,
-                    surVoirTout: surVoirTout,
+                      );
+                    },
                   ),
-                ),
-                const SizedBox(height: 24),
-                _EnteteSection(
-                  titre: 'Séries à l’antenne',
-                  sousTitre: 'Nouveaux épisodes cette semaine',
-                  surVoirTout: () => ouvrirListe(
-                    context,
-                    'Séries à l’antenne',
-                    '/search/nouveautes',
-                    {'type': 'serie'},
+                  const SizedBox(height: 24),
+                  RangeePlateformes(
+                    surOuvrir: _ouvrirResultat,
+                    entete: (titre, sousTitre, surVoirTout) => _EnteteSection(
+                      titre: titre,
+                      sousTitre: sousTitre,
+                      surVoirTout: surVoirTout,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                CarrouselResultats(
-                  resultats: _seriesALAntenne,
-                  surOuvrir: _ouvrirResultat,
-                ),
-                const SizedBox(height: 24),
-                _EnteteSection(
-                  titre: 'Films à l’affiche',
-                  surVoirTout: () => ouvrirListe(
-                    context,
-                    'Films à l’affiche',
-                    '/search/nouveautes',
-                    {'type': 'film'},
+                  const SizedBox(height: 24),
+                  _EnteteSection(
+                    titre: 'Séries à l’antenne',
+                    sousTitre: 'Nouveaux épisodes cette semaine',
+                    surVoirTout: () => ouvrirListe(
+                      context,
+                      'Séries à l’antenne',
+                      '/search/nouveautes',
+                      {'type': 'serie'},
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                CarrouselResultats(
-                  resultats: _filmsALAffiche,
-                  surOuvrir: _ouvrirResultat,
-                ),
-                const SizedBox(height: 24),
-                _EnteteSection(
-                  titre: 'Bientôt en salles',
-                  surVoirTout: () => ouvrirListe(
-                    context,
-                    'Bientôt en salles',
-                    '/search/bientot',
+                  const SizedBox(height: 14),
+                  CarrouselResultats(
+                    resultats: _seriesALAntenne,
+                    surOuvrir: _ouvrirResultat,
                   ),
-                ),
-                const SizedBox(height: 14),
-                CarrouselResultats(
-                  resultats: _bientot,
-                  surOuvrir: _ouvrirResultat,
-                ),
-                const SizedBox(height: 24),
-                _EnteteSection(
-                  titre: 'Les mieux notés',
-                  surVoirTout: () => ouvrirListe(
-                    context,
-                    'Les mieux notés',
-                    '/search/mieux-notes',
+                  const SizedBox(height: 24),
+                  _EnteteSection(
+                    titre: 'Films à l’affiche',
+                    surVoirTout: () => ouvrirListe(
+                      context,
+                      'Films à l’affiche',
+                      '/search/nouveautes',
+                      {'type': 'film'},
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                CarrouselResultats(
-                  resultats: _mieuxNotes,
-                  surOuvrir: _ouvrirResultat,
-                ),
-                const SizedBox(height: 24),
-                _EnteteSection(
-                  titre: 'Animation et animés',
-                  surVoirTout: () => ouvrirListe(
-                    context,
-                    'Animation et animés',
-                    '/search/genre',
-                    {'genre': 'animation'},
+                  const SizedBox(height: 14),
+                  CarrouselResultats(
+                    resultats: _filmsALAffiche,
+                    surOuvrir: _ouvrirResultat,
                   ),
-                ),
-                const SizedBox(height: 14),
-                CarrouselResultats(
-                  resultats: _animation,
-                  surOuvrir: _ouvrirResultat,
-                ),
-              ],
-            );
-          },
+                  const SizedBox(height: 24),
+                  _EnteteSection(
+                    titre: 'Bientôt en salles',
+                    surVoirTout: () => ouvrirListe(
+                      context,
+                      'Bientôt en salles',
+                      '/search/bientot',
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  CarrouselResultats(
+                    resultats: _bientot,
+                    surOuvrir: _ouvrirResultat,
+                  ),
+                  const SizedBox(height: 24),
+                  _EnteteSection(
+                    titre: 'Les mieux notés',
+                    surVoirTout: () => ouvrirListe(
+                      context,
+                      'Les mieux notés',
+                      '/search/mieux-notes',
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  CarrouselResultats(
+                    resultats: _mieuxNotes,
+                    surOuvrir: _ouvrirResultat,
+                  ),
+                  const SizedBox(height: 24),
+                  _EnteteSection(
+                    titre: 'Animation et animés',
+                    surVoirTout: () => ouvrirListe(
+                      context,
+                      'Animation et animés',
+                      '/search/genre',
+                      {'genre': 'animation'},
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  CarrouselResultats(
+                    resultats: _animation,
+                    surOuvrir: _ouvrirResultat,
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -571,15 +576,6 @@ class _EnteteSection extends StatelessWidget {
     final typo = Theme.of(context).textTheme;
     return Row(
       children: [
-        Container(
-          width: 4,
-          height: sousTitre == null ? 22 : 34,
-          decoration: BoxDecoration(
-            color: CouleursSW.accent,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -651,14 +647,14 @@ class _CarteHero extends StatelessWidget {
                     children: [
                       _Pastille(
                         texte: resultat.type == 'serie' ? 'SÉRIE' : 'FILM',
-                        couleur: CouleursSW.accent,
+                        couleur: CouleursSW.texte,
                       ),
                       if (resultat.noteMoyenne != null) ...[
                         const SizedBox(width: 8),
                         _Pastille(
                           texte:
                               '★ ${resultat.noteMoyenne!.toStringAsFixed(1)}',
-                          couleur: CouleursSW.accentSecondaire,
+                          couleur: CouleursSW.etoile,
                         ),
                       ],
                     ],
@@ -771,7 +767,7 @@ class _CarteEpisode extends StatelessWidget {
                           const SizedBox(width: 8),
                           const _Pastille(
                             texte: 'NOUVEAU',
-                            couleur: CouleursSW.accentSecondaire,
+                            couleur: CouleursSW.texte,
                           ),
                         ],
                       ],
@@ -833,7 +829,7 @@ class _BoutonVu extends StatelessWidget {
     // validé : pastille pleine, coche blanche. Le retour est immédiat, sans
     // faire disparaître la carte — la liste rechargée y posera l'épisode suivant.
     return Material(
-      color: vu ? CouleursSW.succes : CouleursSW.succes.withValues(alpha: .15),
+      color: vu ? CouleursSW.accent : CouleursSW.glace,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -843,7 +839,7 @@ class _BoutonVu extends StatelessWidget {
           height: 36,
           child: Icon(
             vu ? Icons.check_rounded : Icons.check,
-            color: vu ? Colors.white : CouleursSW.succes,
+            color: CouleursSW.texte,
             size: 20,
           ),
         ),

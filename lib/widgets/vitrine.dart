@@ -21,7 +21,7 @@ class GenresVitrine extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: CouleursSW.accent.withValues(alpha: .15),
+            color: CouleursSW.glace,
             borderRadius: BorderRadius.circular(20),
           ),
           child: Text(
@@ -148,7 +148,7 @@ class _PlaceLibre extends StatelessWidget {
         aspectRatio: 2 / 3,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: CouleursSW.surface.withValues(alpha: .5),
+            color: CouleursSW.glace,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Colors.white.withValues(alpha: .08)),
           ),
@@ -169,7 +169,7 @@ class _Invitation extends StatelessWidget {
     final typo = Theme.of(context).textTheme;
     return Card(
       child: ListTile(
-        leading: const Icon(Icons.push_pin_outlined, color: CouleursSW.accent),
+        leading: const Icon(Icons.push_pin_outlined, color: CouleursSW.texteSecondaire),
         title: Text('Choisis tes préférés', style: typo.bodyMedium),
         subtitle: Text(
           '3 séries et 3 films sur ton profil',

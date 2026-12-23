@@ -3,7 +3,6 @@
 // feuille « Ajouter à une collection » (depuis une fiche) et feuille de
 // création / modification.
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -122,72 +121,34 @@ class _CouvertureVide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [CouleursSW.accent.withValues(alpha: .35), CouleursSW.surface],
-        ),
-      ),
+    return ColoredBox(
+      color: CouleursSW.glace,
       child: LayoutBuilder(
         builder: (_, c) => Center(
           child: Icon(Icons.collections_bookmark_outlined,
               size: math.min(c.maxWidth, c.maxHeight) * .32,
-              color: CouleursSW.texte.withValues(alpha: .7)),
+              color: CouleursSW.texteSecondaire),
         ),
       ),
     );
   }
 }
 
-/// En-tête de l'écran d'une collection : le collage flouté en fond, et les
-/// affiches en éventail par-dessus.
+/// En-tête de l'écran d'une collection : ses affiches en éventail.
 class BanniereCollection extends StatelessWidget {
   final List<String> affiches;
   const BanniereCollection({super.key, required this.affiches});
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (_, c) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          if (affiches.isEmpty)
-            const _CouvertureVide()
-          else
-            ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-              child: CouvertureCollection(
-                  affiches: affiches,
-                  largeur: c.maxWidth,
-                  hauteur: c.maxHeight,
-                  rayon: 0),
-            ),
-          // assombrit le flou et fond le bas dans la page
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  CouleursSW.fond.withValues(alpha: .55),
-                  CouleursSW.fond.withValues(alpha: .35),
-                  CouleursSW.fond,
-                ],
-                stops: const [0, .55, 1],
-              ),
-            ),
-          ),
-          if (affiches.isNotEmpty)
-            Align(
-              alignment: const Alignment(0, .55),
-              child: _Eventail(affiches: affiches, largeurDispo: c.maxWidth),
-            ),
-        ],
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (_, c) => Align(
+          alignment: const Alignment(0, .55),
+          child: affiches.isEmpty
+              ? const Icon(Icons.collections_bookmark_outlined,
+                  size: 72, color: CouleursSW.texteSecondaire)
+              : _Eventail(affiches: affiches, largeurDispo: c.maxWidth),
+        ),
       );
-    });
-  }
 }
 
 class _Eventail extends StatelessWidget {
@@ -247,10 +208,10 @@ class _Eventail extends StatelessWidget {
 
 // --- cartes et rangées --------------------------------------------------------------
 
-/// « 12 titres · 3 ♥ ».
+/// « 12 titres · 3 J’aime ».
 String resumeCollection(CollectionResume c) {
   final titres = '${c.nombreElements} titre${c.nombreElements > 1 ? 's' : ''}';
-  final likes = c.nombreLikes > 0 ? ' · ${c.nombreLikes} ♥' : '';
+  final likes = c.nombreLikes > 0 ? ' · ${c.nombreLikes} J’aime' : '';
   return '$titres$likes';
 }
 
@@ -675,12 +636,10 @@ class _OptionVisibilite extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: choisie
-                ? CouleursSW.accent.withValues(alpha: .14)
-                : CouleursSW.fond,
+            color: choisie ? CouleursSW.glaceActive : CouleursSW.fond,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-                color: choisie ? CouleursSW.accent : Colors.transparent,
+                color: choisie ? CouleursSW.texte : Colors.transparent,
                 width: 1.5),
           ),
           child: Column(
@@ -688,7 +647,7 @@ class _OptionVisibilite extends StatelessWidget {
             children: [
               Icon(icone,
                   size: 20,
-                  color: choisie ? CouleursSW.accent : CouleursSW.texteSecondaire),
+                  color: choisie ? CouleursSW.texte : CouleursSW.texteSecondaire),
               const SizedBox(height: 8),
               Text(titre, style: typo.labelLarge),
               const SizedBox(height: 2),
@@ -813,7 +772,7 @@ class _FeuilleAjoutState extends State<_FeuilleAjout> {
     if (id == null || !mounted) return;
     try {
       await _ajouter(id);
-      messager.showSnackBar(const SnackBar(content: Text('Ajouté à la collection ✓')));
+      messager.showSnackBar(const SnackBar(content: Text('Ajouté à la collection')));
     } on ExceptionApi catch (e) {
       messager.showSnackBar(SnackBar(content: Text(e.message)));
     }
@@ -899,17 +858,14 @@ class _LigneNouvelle extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: CouleursSW.accent.withValues(alpha: .15),
+              color: CouleursSW.glace,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.add, color: CouleursSW.accent),
+            child: const Icon(Icons.add),
           ),
           const SizedBox(width: 14),
           Text('Nouvelle collection',
-              style: Theme.of(context)
-                  .textTheme
-                  .labelLarge
-                  ?.copyWith(color: CouleursSW.accent)),
+              style: Theme.of(context).textTheme.labelLarge),
         ]),
       ),
     );

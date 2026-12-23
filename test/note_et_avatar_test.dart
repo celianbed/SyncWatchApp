@@ -4,6 +4,7 @@
 //  - l'avatar se saisissait en collant une URL à la main.
 import 'dart:convert';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -267,28 +268,30 @@ void main() {
       expect(session.avatarEnvoye, '');
     });
 
-    test('les avatars d\'origine gardent leur URL, portée par des profils', () {
-      const origine = {
-        'fun-emoji': ['Aneka', 'Bandit', 'Cuddles', 'Milo'],
-        'bottts-neutral': ['Chester', 'Gizmo', 'Nova', 'Pixel'],
-        'adventurer': ['Alba', 'Jasper', 'Robin', 'Sasha'],
-        'thumbs': ['Coco', 'Loki', 'Mango', 'Ziggy'],
-      };
-      for (final MapEntry(key: style, value: graines) in origine.entries) {
-        for (final graine in graines) {
-          expect(avatarsProposes,
-              contains('https://api.dicebear.com/9.x/$style/png?seed=$graine&size=256'));
-        }
-      }
+    testWidgets('un avatar qui n\'est plus proposé reste à qui le porte',
+        (tester) async {
+      const ancien =
+          'https://api.dicebear.com/9.x/fun-emoji/png?seed=Aneka&size=256';
+      expect(avatarsProposes, isNot(contains(ancien)));
+      await ouvrirEditionProfil(tester, avatar: ancien);
+      expect(
+          find.descendant(
+              of: casesAvatar(),
+              matching: find.byWidgetPredicate(
+                  (w) => w is CachedNetworkImage && w.imageUrl == ancien)),
+          findsOneWidget);
     });
 
-    test('plus de choix, sans doublon, tous acceptés par l\'API', () {
-      expect(avatarsProposes.length, greaterThanOrEqualTo(60));
+    test('les avatars proposés : sans doublon, sur un fond, admis par l\'API',
+        () {
+      expect(avatarsProposes.length, greaterThanOrEqualTo(30));
       expect(avatarsProposes.toSet(), hasLength(avatarsProposes.length));
       for (final url in avatarsProposes) {
         // préfixe exigé par schemas/utilisateur.py (PREFIXE_AVATAR)
         expect(url, startsWith('https://api.dicebear.com/9.x/'));
         expect(url.length, lessThanOrEqualTo(500)); // longueur max en base
+        // à l'encre noire : invisible sur le bleu nuit sans fond
+        expect(url, contains('&backgroundColor='));
       }
     });
 

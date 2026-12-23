@@ -42,7 +42,7 @@ class RangeeResultats extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text('★ ${resultat.noteMoyenne!.toStringAsFixed(1)}',
                         style: typo.labelSmall
-                            ?.copyWith(color: CouleursSW.accentSecondaire)),
+                            ?.copyWith(color: CouleursSW.etoile)),
                   ],
                 ],
               ),

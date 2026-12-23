@@ -17,7 +17,7 @@ détaille la configuration iOS (push, Sign in with Apple, Google Sign-In).
 ## Commandes
 
 - `flutter analyze` : doit rester à « No issues found! ».
-- `flutter test` : environ 120 tests, sans réseau.
+- `flutter test` : environ 230 tests, sans réseau.
 - `flutter run` vise l'API de prod. Pour une API locale :
   `flutter run --dart-define=SYNCWATCH_API=http://127.0.0.1:8000`.
 - Version de publication :
@@ -39,6 +39,18 @@ détaille la configuration iOS (push, Sign in with Apple, Google Sign-In).
   `lib/modeles/`, `lib/services/` (push), `lib/util/`.
 - État : Provider. Thème : `lib/theme.dart` (sombre, Sora et Inter, polices
   embarquées dans `assets/google_fonts/`, sans téléchargement à l'exécution).
+- Règles du look (validées par l'utilisateur, à tenir sur tout nouvel écran) :
+  - violet : seulement le logo, le bouton principal, la progression et l'onglet
+    actif. Or (`CouleursSW.etoile`) : seulement les étoiles et les notes. Pas
+    de cyan, pas d'emoji dans les textes ;
+  - fond bleu nuit, sans halo de couleur. La seule lumière vient d'une affiche,
+    par `LumiereAffiche` (`lib/widgets/fond_glace.dart`) : la série en cours sur
+    l'accueil, la série préférée sur un profil, l'affiche du titre sur sa
+    fiche. `forcesLisibles` la baisse pour que les textes gris restent
+    lisibles, même sur une affiche blanche (`test/lumiere_test.dart`).
+- Icône iOS : `ios/Runner/AppIcon.icon` (Icon Composer, en verre). Il n'y a plus
+  d'`AppIcon.appiconset`, et `flutter_launcher_icons` ne sert plus que pour
+  Android.
 
 ## Pièges connus
 

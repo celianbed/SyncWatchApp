@@ -138,21 +138,8 @@ class _EnteteJour extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typo = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        Container(
-          width: 4,
-          height: 18,
-          decoration: BoxDecoration(
-            color: CouleursSW.accent,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Text(formatJourLong(jour), style: typo.titleLarge),
-      ],
-    );
+    return Text(formatJourLong(jour),
+        style: Theme.of(context).textTheme.titleLarge);
   }
 }
 

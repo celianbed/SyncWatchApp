@@ -13,6 +13,7 @@ import '../widgets/verre.dart';
 import '../widgets/affiche_tmdb.dart';
 import '../widgets/avatar_utilisateur.dart';
 import '../widgets/collections.dart';
+import '../widgets/fond_glace.dart';
 import '../widgets/moderation.dart';
 import '../widgets/squelette.dart';
 import 'ecran_liste_resultats.dart';
@@ -242,77 +243,74 @@ class _EcranCollectionState extends State<EcranCollection> {
       );
     }
 
-    return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: _charger,
-        edgeOffset: 280,
-        child: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              pinned: true,
-              expandedHeight: 250,
-              backgroundColor: CouleursSW.fond,
-              actions: [_menu(aLui)],
-              flexibleSpace: FlexibleSpaceBar(
-                collapseMode: CollapseMode.parallax,
-                background: BanniereCollection(affiches: _affiches),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
-                child: _Entete(
-                  collection: collection,
-                  nombreTitres: _elements.length,
-                  likes: _likes,
-                  estALui: aLui,
-                  actions: aLui
-                      ? OutlinedButton.icon(
-                          onPressed: _modifier,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: CouleursSW.accent,
-                            side: const BorderSide(color: CouleursSW.accent),
-                          ),
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: const Text('Modifier'),
-                        )
-                      : _BoutonLike(
-                          aime: _jeLike, likes: _likes, surTape: _basculerLike),
+    return LumiereAffiche(
+      chemin: _affiches.firstOrNull,
+      child: Scaffold(
+        body: RefreshIndicator(
+          onRefresh: _charger,
+          edgeOffset: 280,
+          child: CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                expandedHeight: 250,
+                actions: [_menu(aLui)],
+                flexibleSpace: FlexibleSpaceBar(
+                  collapseMode: CollapseMode.parallax,
+                  background: BanniereCollection(affiches: _affiches),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 28, 12, 8),
-                child: Row(
-                  children: [
-                    Expanded(child: Text('Titres', style: typo.titleMedium)),
-                    if (aLui && _elements.length > 1)
-                      TextButton.icon(
-                        onPressed: () =>
-                            setState(() => _reorganiser = !_reorganiser),
-                        icon: Icon(_reorganiser ? Icons.check : Icons.swap_vert,
-                            size: 18),
-                        label: Text(_reorganiser ? 'Terminé' : 'Réorganiser'),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            if (aLui && _elements.isNotEmpty)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                  child: Text(
-                      _reorganiser
-                          ? 'Fais glisser pour changer l’ordre. Les premiers font la couverture.'
-                          : 'Glisse un titre vers la gauche pour le retirer.',
-                      style: typo.labelSmall),
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+                  child: _Entete(
+                    collection: collection,
+                    nombreTitres: _elements.length,
+                    likes: _likes,
+                    estALui: aLui,
+                    actions: aLui
+                        ? OutlinedButton.icon(
+                            onPressed: _modifier,
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            label: const Text('Modifier'),
+                          )
+                        : _BoutonLike(
+                            aime: _jeLike, likes: _likes, surTape: _basculerLike),
+                  ),
                 ),
               ),
-            liste,
-            const SliverToBoxAdapter(child: SizedBox(height: 40)),
-          ],
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 28, 12, 8),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text('Titres', style: typo.titleMedium)),
+                      if (aLui && _elements.length > 1)
+                        TextButton.icon(
+                          onPressed: () =>
+                              setState(() => _reorganiser = !_reorganiser),
+                          icon: Icon(_reorganiser ? Icons.check : Icons.swap_vert,
+                              size: 18),
+                          label: Text(_reorganiser ? 'Terminé' : 'Réorganiser'),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              if (aLui && _elements.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                    child: Text(
+                        _reorganiser
+                            ? 'Fais glisser pour changer l’ordre. Les premiers font la couverture.'
+                            : 'Glisse un titre vers la gauche pour le retirer.',
+                        style: typo.labelSmall),
+                  ),
+                ),
+              liste,
+              const SliverToBoxAdapter(child: SizedBox(height: 40)),
+            ],
+          ),
         ),
       ),
     );
@@ -381,9 +379,7 @@ class _Entete extends StatelessWidget {
               Flexible(
                 child: Text(estALui ? 'Ta collection' : 'par ${auteur.pseudo}',
                     style: typo.bodyMedium?.copyWith(
-                        color: estALui
-                            ? CouleursSW.texteSecondaire
-                            : CouleursSW.accentSecondaire),
+                        color: estALui ? CouleursSW.texteSecondaire : null),
                     overflow: TextOverflow.ellipsis),
               ),
             ],
@@ -410,7 +406,7 @@ class _Entete extends StatelessWidget {
         if (collection.genres.isNotEmpty) ...[
           const SizedBox(height: 14),
           Text(collection.genres.join(' · '),
-              style: typo.bodySmall?.copyWith(color: CouleursSW.accent)),
+              style: typo.bodySmall),
         ],
         const SizedBox(height: 18),
         SizedBox(width: double.infinity, child: actions),
@@ -430,7 +426,7 @@ class _Info extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: CouleursSW.surface,
+        color: CouleursSW.glace,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -484,11 +480,12 @@ class _Vide extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: CouleursSW.surface,
+        color: CouleursSW.glace,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(children: [
-        const Icon(Icons.playlist_add, color: CouleursSW.accent, size: 28),
+        const Icon(Icons.playlist_add,
+            color: CouleursSW.texteSecondaire, size: 28),
         const SizedBox(width: 14),
         Expanded(
           child: Text(

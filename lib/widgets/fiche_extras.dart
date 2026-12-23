@@ -26,7 +26,7 @@ class ChipsGenres extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: CouleursSW.surface,
+              color: CouleursSW.glace,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(genre.libelle.toUpperCase(),
@@ -123,7 +123,7 @@ class _BlocNoterFicheState extends State<BlocNoterFiche> {
           _commentaire = avis.commentaire;
         });
       }
-      _message('Avis enregistré ✓');
+      _message('Avis enregistré');
     } on ExceptionApi catch (e) {
       if (mounted) {
         setState(() {
@@ -198,7 +198,6 @@ class _BlocNoterFicheState extends State<BlocNoterFiche> {
                 ? 'TA NOTE'
                 : 'TON AVIS',
             valeur: _note == null ? '?/10' : '$_note/10',
-            couleur: CouleursSW.accent,
             icone: Icons.star_rounded,
             // un commentaire sans note n'affichait que « ?/10 », comme si
             // rien n'avait été écrit
@@ -212,8 +211,8 @@ class _BlocNoterFicheState extends State<BlocNoterFiche> {
             libelle: 'TMDB',
             valeur: widget.noteTmdb == null
                 ? 'Aucune'
-                : '★ ${widget.noteTmdb!.toStringAsFixed(1)}',
-            couleur: CouleursSW.accentSecondaire,
+                : widget.noteTmdb!.toStringAsFixed(1),
+            icone: widget.noteTmdb == null ? null : Icons.star_rounded,
           ),
         ),
       ],
@@ -224,7 +223,6 @@ class _BlocNoterFicheState extends State<BlocNoterFiche> {
 class _CarteNote extends StatelessWidget {
   final String libelle;
   final String valeur;
-  final Color couleur;
   final IconData? icone;
   final VoidCallback? surTape;
 
@@ -234,7 +232,6 @@ class _CarteNote extends StatelessWidget {
   const _CarteNote(
       {required this.libelle,
       required this.valeur,
-      required this.couleur,
       this.icone,
       this.marque = false,
       this.surTape});
@@ -254,11 +251,10 @@ class _CarteNote extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (icone != null) ...[
-                    Icon(icone, size: 20, color: couleur),
+                    Icon(icone, size: 20, color: CouleursSW.etoile),
                     const SizedBox(width: 6),
                   ],
-                  Text(valeur,
-                      style: typo.titleLarge?.copyWith(color: couleur)),
+                  Text(valeur, style: typo.titleLarge),
                 ],
               ),
               const SizedBox(height: 4),
@@ -266,7 +262,8 @@ class _CarteNote extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (marque) ...[
-                    Icon(Icons.chat_bubble, size: 9, color: couleur),
+                    const Icon(Icons.chat_bubble,
+                        size: 9, color: CouleursSW.texteSecondaire),
                     const SizedBox(width: 4),
                   ],
                   Text(libelle,
@@ -292,7 +289,7 @@ class _PastilleNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: active ? CouleursSW.accent : CouleursSW.fond,
+      color: active ? CouleursSW.texte : CouleursSW.fond,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -304,7 +301,7 @@ class _PastilleNote extends StatelessWidget {
             child: Text('$note',
                 style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: active ? Colors.white : CouleursSW.texte)),
+                    color: active ? CouleursSW.fond : CouleursSW.texte)),
           ),
         ),
       ),
@@ -387,7 +384,7 @@ class _ChipPlateforme extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: CouleursSW.surface,
+        color: CouleursSW.glace,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(

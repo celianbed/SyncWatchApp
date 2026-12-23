@@ -90,7 +90,7 @@ class _CarteAvisAmi extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text('★ ${avis.note}/10',
                         style: typo.bodyMedium?.copyWith(
-                            color: CouleursSW.accentSecondaire,
+                            color: CouleursSW.etoile,
                             fontWeight: FontWeight.w700)),
                   ],
                 ],

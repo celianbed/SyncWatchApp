@@ -14,6 +14,7 @@ import '../widgets/section_casting.dart';
 import '../widgets/bouton_bande_annonce.dart';
 import '../widgets/feuille_recommander.dart';
 import '../widgets/fiche_extras.dart';
+import '../widgets/fond_glace.dart';
 import '../widgets/verre.dart';
 import 'ecran_liste_resultats.dart';
 
@@ -75,7 +76,7 @@ class _EcranFicheFilmState extends State<EcranFicheFilm> {
     try {
       final chemin = '/films/${widget.referenceTmdb}/favori';
       await (avant ? api.delete(chemin) : api.put(chemin));
-      _snack(avant ? 'Retiré de tes favoris' : 'Ajouté à tes favoris ♥');
+      _snack(avant ? 'Retiré de tes favoris' : 'Ajouté à tes favoris');
     } on ExceptionApi catch (e) {
       if (mounted) setState(() => _favori = avant);
       _snack(e.message);
@@ -112,7 +113,7 @@ class _EcranFicheFilmState extends State<EcranFicheFilm> {
           _aVoirActif = false; // l'API bascule le statut : ce n'est plus « à voir »
         });
       }
-      _snack(_nbVus > 1 ? 'Revu ✓ ($_nbVus fois)' : 'Film marqué vu ✓');
+      _snack(_nbVus > 1 ? 'Vu $_nbVus fois' : 'Film marqué vu');
     } on ExceptionApi catch (e) {
       if (mounted) {
         setState(() {
@@ -157,151 +158,146 @@ class _EcranFicheFilmState extends State<EcranFicheFilm> {
     }
   }
 
+  static final _eteint =
+      ElevatedButton.styleFrom(backgroundColor: CouleursSW.glaceActive);
+
   @override
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
-    return Scaffold(
-      // iOS 26 : retour et actions en verre, comme les barres d'Apple
-      appBar: verreNatif
-          ? AppBar(
-              automaticallyImplyLeading: false,
-              leadingWidth: 68,
-              leading: const Padding(
-                padding: EdgeInsets.only(left: 12),
-                child: Center(child: BoutonRetourVerre()),
-              ),
-              actions: [
-                ActionsFicheVerre(
-                  favori: _favori,
-                  surFavori: _filmCharge ? _basculerFavori : null,
-                  surAjouter: () => ouvrirAjoutCollection(context,
-                      type: 'film', referenceTmdb: widget.referenceTmdb),
-                  surRecommander: () => ouvrirRecommander(context,
-                      referenceTmdb: widget.referenceTmdb, type: 'film'),
+    return LumiereAttendue(
+      source: _film,
+      affiche: (film) => film.affiche,
+      portee: Portee.page,
+      child: Scaffold(
+        // iOS 26 : retour et actions en verre, comme les barres d'Apple
+        appBar: verreNatif
+            ? AppBar(
+                automaticallyImplyLeading: false,
+                leadingWidth: 68,
+                leading: const Padding(
+                  padding: EdgeInsets.only(left: 12),
+                  child: Center(child: BoutonRetourVerre()),
                 ),
-                const SizedBox(width: 12),
-              ],
-            )
-          : AppBar(actions: [
-        IconButton(
-          icon: Icon(_favori ? Icons.favorite : Icons.favorite_border,
-              color: _favori ? CouleursSW.danger : null),
-          tooltip: _favori ? 'Retirer des favoris' : 'Ajouter aux favoris',
-          onPressed: _filmCharge ? _basculerFavori : null,
-        ),
-        IconButton(
-          icon: const Icon(Icons.playlist_add),
-          tooltip: 'Ajouter à une collection',
-          onPressed: () => ouvrirAjoutCollection(context,
-              type: 'film', referenceTmdb: widget.referenceTmdb),
-        ),
-        IconButton(
-          icon: const Icon(Icons.send_outlined),
-          tooltip: 'Recommander à un ami',
-          onPressed: () => ouvrirRecommander(context,
-              referenceTmdb: widget.referenceTmdb, type: 'film'),
-        ),
-      ]),
-      body: FutureBuilder(
-        future: _film,
-        builder: (context, instantane) {
-          if (instantane.connectionState == ConnectionState.waiting) {
-            return const AvecMentionReveil(child: SqueletteFiche());
-          }
-          if (instantane.hasError) {
-            return Center(
-                child: Text('${instantane.error}', style: typo.bodySmall));
-          }
-          final film = instantane.data!;
-          final morceaux = <String>[
-            if (film.dateSortie != null) '${film.dateSortie!.year}',
-            if (film.duree != null) formatDuree(film.duree!),
-          ];
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AfficheTmdb(chemin: film.affiche, largeur: 120, hauteur: 180),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(film.titre, style: typo.titleLarge),
-                        const SizedBox(height: 8),
-                        Text(morceaux.join(' · '), style: typo.bodySmall),
-                        const SizedBox(height: 10),
-                        ChipsGenres(genres: film.genres),
-                      ],
-                    ),
+                actions: [
+                  ActionsFicheVerre(
+                    favori: _favori,
+                    surFavori: _filmCharge ? _basculerFavori : null,
+                    surAjouter: () => ouvrirAjoutCollection(context,
+                        type: 'film', referenceTmdb: widget.referenceTmdb),
+                    surRecommander: () => ouvrirRecommander(context,
+                        referenceTmdb: widget.referenceTmdb, type: 'film'),
                   ),
+                  const SizedBox(width: 12),
                 ],
-              ),
-              const SizedBox(height: 20),
-              BlocNoterFiche(
-                  idFilm: film.idFilm, noteTmdb: film.noteMoyenneTmdb),
-              const SizedBox(height: 16),
-              _dejaVu
-                  ? ElevatedButton.icon(
-                      onPressed: _marquerVu, // re-tap = revu (revoir un film)
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: CouleursSW.succes,
-                        foregroundColor: CouleursSW.fond,
+              )
+            : AppBar(actions: [
+          IconButton(
+            icon: Icon(_favori ? Icons.favorite : Icons.favorite_border,
+                color: _favori ? CouleursSW.danger : null),
+            tooltip: _favori ? 'Retirer des favoris' : 'Ajouter aux favoris',
+            onPressed: _filmCharge ? _basculerFavori : null,
+          ),
+          IconButton(
+            icon: const Icon(Icons.playlist_add),
+            tooltip: 'Ajouter à une collection',
+            onPressed: () => ouvrirAjoutCollection(context,
+                type: 'film', referenceTmdb: widget.referenceTmdb),
+          ),
+          IconButton(
+            icon: const Icon(Icons.send_outlined),
+            tooltip: 'Recommander à un ami',
+            onPressed: () => ouvrirRecommander(context,
+                referenceTmdb: widget.referenceTmdb, type: 'film'),
+          ),
+        ]),
+        body: FutureBuilder(
+          future: _film,
+          builder: (context, instantane) {
+            if (instantane.connectionState == ConnectionState.waiting) {
+              return const AvecMentionReveil(child: SqueletteFiche());
+            }
+            if (instantane.hasError) {
+              return Center(
+                  child: Text('${instantane.error}', style: typo.bodySmall));
+            }
+            final film = instantane.data!;
+            final morceaux = <String>[
+              if (film.dateSortie != null) '${film.dateSortie!.year}',
+              if (film.duree != null) formatDuree(film.duree!),
+            ];
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AfficheTmdb(chemin: film.affiche, largeur: 120, hauteur: 180),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(film.titre, style: typo.titleLarge),
+                          const SizedBox(height: 8),
+                          Text(morceaux.join(' · '), style: typo.bodySmall),
+                          const SizedBox(height: 10),
+                          ChipsGenres(genres: film.genres),
+                        ],
                       ),
-                      icon: const Icon(Icons.check_circle, size: 20),
-                      label: Text(_nbVus > 1 ? 'Vu · $_nbVus fois' : 'Vu'))
-                  : ElevatedButton.icon(
-                      onPressed: _marquerVu,
-                      icon: const Icon(Icons.check, size: 20),
-                      label: const Text('Marquer vu')),
-              const SizedBox(height: 12),
-              // Un seul bouton pour les deux sens : plein quand le film est dans
-              // la liste, à liseré sinon — même grammaire que le bouton « Vu ».
-              _aVoirActif
-                  ? ElevatedButton.icon(
-                      onPressed: _basculerAVoir,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: CouleursSW.accent,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size.fromHeight(48),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: const Icon(Icons.bookmark, size: 20),
-                      label: const Text('Dans ma liste · retirer'))
-                  : OutlinedButton.icon(
-                      onPressed: _basculerAVoir,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: CouleursSW.accent,
-                        side: const BorderSide(color: CouleursSW.accent),
-                        minimumSize: const Size.fromHeight(48),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: const Icon(Icons.bookmark_add_outlined, size: 20),
-                      label: const Text('À voir plus tard'),
                     ),
-              BoutonBandeAnnonce(
-                  type: 'films',
-                  referenceTmdb: widget.referenceTmdb,
-                  titre: film.titre),
-              if (film.synopsis != null && film.synopsis!.isNotEmpty) ...[
-                const SizedBox(height: 24),
-                Text(film.synopsis!,
-                    style: typo.bodySmall?.copyWith(height: 1.5)),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                BlocNoterFiche(
+                    idFilm: film.idFilm, noteTmdb: film.noteMoyenneTmdb),
+                const SizedBox(height: 16),
+                // fait : le bouton s'éteint, un nouvel appui le compte revu
+                ElevatedButton.icon(
+                    onPressed: _marquerVu,
+                    style: _dejaVu ? _eteint : null,
+                    icon: Icon(_dejaVu ? Icons.check_circle : Icons.check,
+                        size: 20),
+                    label: Text(!_dejaVu
+                        ? 'Marquer vu'
+                        : _nbVus > 1
+                            ? 'Vu · $_nbVus fois'
+                            : 'Vu')),
+                const SizedBox(height: 12),
+                // un seul bouton pour les deux sens : plein quand le film est
+                // dans la liste, à liseré sinon
+                _aVoirActif
+                    ? ElevatedButton.icon(
+                        onPressed: _basculerAVoir,
+                        style: _eteint,
+                        icon: const Icon(Icons.bookmark, size: 20),
+                        label: const Text('Dans ma liste · retirer'))
+                    : OutlinedButton.icon(
+                        onPressed: _basculerAVoir,
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48)),
+                        icon: const Icon(Icons.bookmark_add_outlined, size: 20),
+                        label: const Text('À voir plus tard'),
+                      ),
+                BoutonBandeAnnonce(
+                    type: 'films',
+                    referenceTmdb: widget.referenceTmdb,
+                    titre: film.titre),
+                if (film.synopsis != null && film.synopsis!.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  Text(film.synopsis!,
+                      style: typo.bodySmall?.copyWith(height: 1.5)),
+                ],
+                SectionCasting(
+                    type: 'films', referenceTmdb: widget.referenceTmdb),
+                AvisAbonnements(cle: 'id_film', id: film.idFilm),
+                SectionOuRegarder(plateformes: _plateformes),
+                SectionSimilaires(
+                    resultats: _similaires,
+                    surOuvrir: (r) => ouvrirFiche(context, r)),
               ],
-              SectionCasting(
-                  type: 'films', referenceTmdb: widget.referenceTmdb),
-              AvisAbonnements(cle: 'id_film', id: film.idFilm),
-              SectionOuRegarder(plateformes: _plateformes),
-              SectionSimilaires(
-                  resultats: _similaires,
-                  surOuvrir: (r) => ouvrirFiche(context, r)),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

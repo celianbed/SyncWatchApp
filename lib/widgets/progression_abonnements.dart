@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../api/client_api.dart';
 import '../ecrans/ecran_profil_public.dart';
 import '../modeles/modeles.dart';
-import '../theme.dart';
 import 'avatar_utilisateur.dart';
 
 class ProgressionAbonnements extends StatefulWidget {
@@ -88,8 +87,7 @@ class _LigneProgression extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(p.position,
-                        style: typo.bodySmall
-                            ?.copyWith(color: CouleursSW.accentSecondaire)),
+                        style: typo.bodySmall),
                     const SizedBox(height: 6),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(3),

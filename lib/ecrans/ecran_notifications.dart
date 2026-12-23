@@ -168,11 +168,11 @@ class _CarteNotification extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: CouleursSW.accent.withValues(alpha: .15),
+                  color: CouleursSW.glace,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(iconeNotification(notification),
-                    color: CouleursSW.accent, size: 20),
+                    color: CouleursSW.texte, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -198,7 +198,7 @@ class _CarteNotification extends StatelessWidget {
                   width: 8,
                   height: 8,
                   decoration: const BoxDecoration(
-                      color: CouleursSW.accentSecondaire,
+                      color: CouleursSW.accentClair,
                       shape: BoxShape.circle),
                 ),
               ],

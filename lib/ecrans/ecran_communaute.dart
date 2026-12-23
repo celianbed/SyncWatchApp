@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../api/client_api.dart';
 import '../widgets/squelette.dart';
+import '../widgets/verre.dart';
 import '../modeles/modeles.dart';
-import '../theme.dart';
 import '../widgets/chargeur_async.dart';
 import '../widgets/rangee_utilisateur.dart';
 import 'ecran_profil_public.dart';
@@ -61,18 +61,10 @@ class _EcranCommunauteState extends State<EcranCommunaute> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
-            child: Row(
-              children: [
-                _Segment(
-                    libelle: 'Abonnés',
-                    actif: _abonnesActif,
-                    surTape: () => setState(() => _abonnesActif = true)),
-                const SizedBox(width: 8),
-                _Segment(
-                    libelle: 'Abonnements',
-                    actif: !_abonnesActif,
-                    surTape: () => setState(() => _abonnesActif = false)),
-              ],
+            child: SelecteurVerre(
+              libelles: const ['Abonnés', 'Abonnements'],
+              choisi: _abonnesActif ? 0 : 1,
+              surChoix: (i) => setState(() => _abonnesActif = i == 0),
             ),
           ),
           Expanded(
@@ -103,42 +95,6 @@ class _EcranCommunauteState extends State<EcranCommunaute> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Segment extends StatelessWidget {
-  final String libelle;
-  final bool actif;
-  final VoidCallback surTape;
-  const _Segment(
-      {required this.libelle, required this.actif, required this.surTape});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: surTape,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: actif
-                ? CouleursSW.accent.withValues(alpha: .18)
-                : CouleursSW.surface,
-            borderRadius: BorderRadius.circular(12),
-            border:
-                Border.all(color: actif ? CouleursSW.accent : Colors.transparent),
-          ),
-          child: Text(libelle,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color:
-                      actif ? CouleursSW.accent : CouleursSW.texteSecondaire)),
-        ),
       ),
     );
   }

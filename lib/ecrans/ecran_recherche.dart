@@ -1,7 +1,6 @@
 // Recherche — deux modes : Titres (séries/films TMDB) et Utilisateurs (amis).
 import 'dart:async';
 
-import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 
 import '../api/client_api.dart';
@@ -121,27 +120,10 @@ class _EcranRechercheState extends State<EcranRecherche> {
           children: [
             Text('Recherche', style: typo.headlineMedium),
             const SizedBox(height: 16),
-            // iOS 26 : le sélecteur natif, en verre
-            if (verreNatif)
-              CNSegmentedControl(
-                labels: const ['Titres', 'Utilisateurs'],
-                selectedIndex: users ? 1 : 0,
-                onValueChanged: (i) =>
-                    _changerMode(i == 1 ? 'utilisateurs' : 'titres'),
-              )
-            else
-              Row(
-              children: [
-                _Onglet(
-                    libelle: 'Titres',
-                    actif: !users,
-                    surTape: () => _changerMode('titres')),
-                const SizedBox(width: 8),
-                _Onglet(
-                    libelle: 'Utilisateurs',
-                    actif: users,
-                    surTape: () => _changerMode('utilisateurs')),
-              ],
+            SelecteurVerre(
+              libelles: const ['Titres', 'Utilisateurs'],
+              choisi: users ? 1 : 0,
+              surChoix: (i) => _changerMode(i == 1 ? 'utilisateurs' : 'titres'),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -253,42 +235,6 @@ class _EcranRechercheState extends State<EcranRecherche> {
           ),
         );
       },
-    );
-  }
-}
-
-class _Onglet extends StatelessWidget {
-  final String libelle;
-  final bool actif;
-  final VoidCallback surTape;
-
-  const _Onglet(
-      {required this.libelle, required this.actif, required this.surTape});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: surTape,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: actif
-                ? CouleursSW.accent.withValues(alpha: .18)
-                : CouleursSW.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-                color: actif ? CouleursSW.accent : Colors.transparent),
-          ),
-          child: Text(libelle,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: actif ? CouleursSW.accent : CouleursSW.texteSecondaire)),
-        ),
-      ),
     );
   }
 }

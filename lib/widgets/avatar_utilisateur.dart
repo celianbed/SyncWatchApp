@@ -26,7 +26,7 @@ class AvatarUtilisateur extends StatelessWidget {
       width: taille,
       height: taille,
       decoration: BoxDecoration(
-        color: CouleursSW.accent.withValues(alpha: .2),
+        color: CouleursSW.glaceActive,
         shape: BoxShape.circle,
       ),
       child: Center(
@@ -34,7 +34,7 @@ class AvatarUtilisateur extends StatelessWidget {
             style: GoogleFonts.sora(
                 fontSize: taille * .34,
                 fontWeight: FontWeight.w700,
-                color: CouleursSW.accent)),
+                color: CouleursSW.texte)),
       ),
     );
     final url = avatar;

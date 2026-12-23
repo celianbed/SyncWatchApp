@@ -16,14 +16,14 @@ class BadgeAmi extends StatelessWidget {
       padding: EdgeInsets.symmetric(
           horizontal: petit ? 7 : 8, vertical: petit ? 2 : 3),
       decoration: BoxDecoration(
-        color: CouleursSW.accentSecondaire.withValues(alpha: .18),
+        color: CouleursSW.glaceActive,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text('Ami',
           style: TextStyle(
               fontSize: petit ? 11 : 12,
               fontWeight: FontWeight.w700,
-              color: CouleursSW.accentSecondaire)),
+              color: CouleursSW.texte)),
     );
   }
 }

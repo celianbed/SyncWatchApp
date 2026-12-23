@@ -106,11 +106,11 @@ class _CoquilleState extends State<Coquille> {
           // iOS 26 : le contenu qui remonte sous l'heure et la batterie se
           // fond dans un léger flou, comme dans les apps d'Apple. Hors iOS 26,
           // le paquet ne dessine rien.
-          if (_verre)
+          if (_verre && !_lumiere)
             CNScrollEdgeEffect(
               edge: CNScrollEdge.top,
               height: MediaQuery.paddingOf(context).top,
-              backgroundColor: CouleursSW.fond,
+              backgroundColor: const Color(0xFF252D3E),
             ),
         ],
       ),
@@ -167,10 +167,13 @@ class _CoquilleState extends State<Coquille> {
 
   bool get _verre => verreNatif;
 
+  /// L'accueil et le profil ont leur propre lumière : pas de bande par-dessus.
+  bool get _lumiere => _index == 0 || _index == 5;
+
   /// La vraie barre d'onglets d'iOS 26, dessinée par UIKit : verre, capsule
   /// flottante et animations sont ceux du système.
   Widget _barreDeVerre() => CNTabBar(
-    tint: CouleursSW.accent,
+    tint: CouleursSW.accentClair,
     // 24 pt par défaut : bien plus gros que dans les apps d'Apple, où les
     // symboles de la barre font environ 18 pt
     iconSize: 18,

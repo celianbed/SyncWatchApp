@@ -10,6 +10,7 @@ import '../util/rafraichissement.dart';
 import '../api/session.dart';
 import '../modeles/modeles.dart';
 import '../theme.dart';
+import '../widgets/fond_glace.dart';
 import '../widgets/verre.dart';
 import '../util/liens.dart';
 import '../util/marges.dart';
@@ -115,261 +116,263 @@ class _EcranProfilState extends State<EcranProfil>
     final utilisateur = session.utilisateur;
     final typo = Theme.of(context).textTheme;
 
-    return SafeArea(
-      bottom: false, // la liste défile sous la barre d'onglets flottante
-      child: RefreshIndicator(
-        onRefresh: _rafraichir,
-        child: ListView(
-          padding: sousLaBarre(
-              context, const EdgeInsets.fromLTRB(24, 32, 24, 24)),
-          children: [
-            Center(child: _Avatar(utilisateur: utilisateur)),
-            const SizedBox(height: 16),
-            Text(utilisateur?.pseudo ?? '…',
-                style: typo.titleLarge, textAlign: TextAlign.center),
-            const SizedBox(height: 4),
-            Text(utilisateur?.adresseMail ?? '',
-                style: typo.bodySmall, textAlign: TextAlign.center),
-            if (utilisateur != null) ...[
+    return LumiereAttendue(
+      source: _communaute,
+      affiche: (p) => p.vitrine.affichePreferee,
+      child: SafeArea(
+        bottom: false, // la liste défile sous la barre d'onglets flottante
+        child: RefreshIndicator(
+          onRefresh: _rafraichir,
+          child: ListView(
+            padding: sousLaBarre(
+                context, const EdgeInsets.fromLTRB(24, 32, 24, 24)),
+            children: [
+              Center(child: _Avatar(utilisateur: utilisateur)),
+              const SizedBox(height: 16),
+              Text(utilisateur?.pseudo ?? '…',
+                  style: typo.titleLarge, textAlign: TextAlign.center),
               const SizedBox(height: 4),
-              Text(
-                'Membre depuis ${_moisPleins[utilisateur.dateInscription.month - 1]} ${utilisateur.dateInscription.year}',
-                style: typo.bodySmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 14),
-              Center(
-                child: OutlinedButton.icon(
-                  onPressed: () => ouvrirPartageProfil(context),
-                  style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: CouleursSW.accent)),
-                  icon: const Icon(Icons.ios_share, size: 18),
-                  label: const Text('Partager mon profil'),
+              Text(utilisateur?.adresseMail ?? '',
+                  style: typo.bodySmall, textAlign: TextAlign.center),
+              if (utilisateur != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Membre depuis ${_moisPleins[utilisateur.dateInscription.month - 1]} ${utilisateur.dateInscription.year}',
+                  style: typo.bodySmall,
+                  textAlign: TextAlign.center,
                 ),
-              ),
-              const SizedBox(height: 20),
-              // genres et préférés : absents tant qu'ils ne sont pas chargés,
-              // et sans message d'erreur, le reste de la page le dit déjà
-              FutureBuilder<ProfilPublic>(
-                future: _communaute,
-                builder: (_, snap) {
-                  final vitrine = snap.data?.vitrine;
-                  if (vitrine == null) return const SizedBox.shrink();
-                  return Column(
-                    children: [
-                      if (vitrine.genres.isNotEmpty) ...[
-                        GenresVitrine(genres: vitrine.genres),
+                const SizedBox(height: 14),
+                Center(
+                  child: OutlinedButton.icon(
+                    onPressed: () => ouvrirPartageProfil(context),
+                    icon: const Icon(Icons.ios_share, size: 18),
+                    label: const Text('Partager mon profil'),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                // genres et préférés : absents tant qu'ils ne sont pas chargés,
+                // et sans message d'erreur, le reste de la page le dit déjà
+                FutureBuilder<ProfilPublic>(
+                  future: _communaute,
+                  builder: (_, snap) {
+                    final vitrine = snap.data?.vitrine;
+                    if (vitrine == null) return const SizedBox.shrink();
+                    return Column(
+                      children: [
+                        if (vitrine.genres.isNotEmpty) ...[
+                          GenresVitrine(genres: vitrine.genres),
+                          const SizedBox(height: 20),
+                        ],
+                        SectionPreferes(
+                          epingles: vitrine.epingles,
+                          surModifier: (type) =>
+                              _choisirPreferes(vitrine.epingles, type),
+                        ),
                         const SizedBox(height: 20),
                       ],
-                      SectionPreferes(
-                        epingles: vitrine.epingles,
-                        surModifier: (type) =>
-                            _choisirPreferes(vitrine.epingles, type),
+                    );
+                  },
+                ),
+                _CarteCommunaute(
+                  communaute: _communaute,
+                  surOuvrir: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) =>
+                          EcranCommunaute(idUtilisateur: utilisateur.id))),
+                ),
+              ],
+              const SizedBox(height: 28),
+              // Résumé des statistiques
+              FutureBuilder<StatsGlobales>(
+                future: _stats,
+                builder: (context, snap) => snap.hasData
+                    ? _RangeeStats(stats: snap.data!)
+                    : const SizedBox(height: 72),
+              ),
+              const SizedBox(height: 28),
+              _TitreSection(titre: 'Favoris'),
+              const SizedBox(height: 12),
+              CarrouselResultats(
+                  resultats: _favoris,
+                  surOuvrir: (r) => ouvrirFiche(context, r)),
+              const SizedBox(height: 28),
+              RangeeCollections(
+                collections: _collections,
+                surOuvrir: (c) => _ouvrirCollection(c.idCollection),
+                entete: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      const Expanded(child: _TitreSection(titre: 'Collections')),
+                      TextButton.icon(
+                        onPressed: _nouvelleCollection,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Nouvelle'),
                       ),
-                      const SizedBox(height: 20),
                     ],
-                  );
-                },
+                  ),
+                ),
+                vide: Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.collections_bookmark_outlined),
+                    title: Text('Crée ta première collection', style: typo.bodyMedium),
+                    subtitle: Text(
+                        'Tes séries de Noël, tes films préférés…',
+                        style: typo.bodySmall),
+                    onTap: _nouvelleCollection,
+                  ),
+                ),
               ),
-              _CarteCommunaute(
-                communaute: _communaute,
-                surOuvrir: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) =>
-                        EcranCommunaute(idUtilisateur: utilisateur.id))),
+              // celles des autres que j'aime : la rangée n'apparaît qu'une
+              // fois chargée et non vide (pas de `vide`)
+              RangeeCollections(
+                collections: _aimees,
+                surOuvrir: (c) => _ouvrirCollection(c.idCollection),
+                afficherAuteur: true,
+                entete: const Padding(
+                  padding: EdgeInsets.only(top: 28, bottom: 12),
+                  child: _TitreSection(titre: 'Collections que j’aime'),
+                ),
               ),
-            ],
-            const SizedBox(height: 28),
-            // Résumé des statistiques
-            FutureBuilder<StatsGlobales>(
-              future: _stats,
-              builder: (context, snap) => snap.hasData
-                  ? _RangeeStats(stats: snap.data!)
-                  : const SizedBox(height: 72),
-            ),
-            const SizedBox(height: 28),
-            _TitreSection(titre: 'Favoris'),
-            const SizedBox(height: 12),
-            CarrouselResultats(
-                resultats: _favoris,
-                surOuvrir: (r) => ouvrirFiche(context, r)),
-            const SizedBox(height: 28),
-            RangeeCollections(
-              collections: _collections,
-              surOuvrir: (c) => _ouvrirCollection(c.idCollection),
-              entete: Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
+              const SizedBox(height: 28),
+              // Séries et films mis de côté depuis leur fiche : sans cette
+              // section, le bouton « À voir plus tard » écrivait dans le vide.
+              _TitreSection(titre: 'À voir'),
+              const SizedBox(height: 12),
+              CarrouselResultats(
+                  resultats: _aVoir,
+                  surOuvrir: (r) => ouvrirFiche(context, r)),
+              const SizedBox(height: 28),
+              _TitreSection(titre: 'Vu récemment'),
+              const SizedBox(height: 12),
+              CarrouselResultats(
+                  resultats: _filmsVus,
+                  surOuvrir: (r) => ouvrirFiche(context, r)),
+              const SizedBox(height: 28),
+              Card(
+                child: Column(
                   children: [
-                    const Expanded(child: _TitreSection(titre: 'Collections')),
-                    TextButton.icon(
-                      onPressed: _nouvelleCollection,
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Nouvelle'),
+                    ListTile(
+                      leading: const Icon(Icons.edit_outlined,
+                          color: CouleursSW.texteSecondaire, size: 22),
+                      title: Text('Modifier le profil', style: typo.bodyMedium),
+                      trailing: const Icon(Icons.chevron_right,
+                          color: CouleursSW.texteSecondaire),
+                      onTap: utilisateur == null
+                          ? null
+                          : () => _modifierProfil(context, utilisateur),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.notifications_outlined,
+                          color: CouleursSW.texteSecondaire, size: 22),
+                      title: Text('Notifications', style: typo.bodyMedium),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ValueListenableBuilder<int>(
+                            valueListenable: nonLues,
+                            builder: (context, n, _) {
+                              if (n == 0) return const SizedBox.shrink();
+                              return Container(
+                                margin: const EdgeInsets.only(right: 8),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: CouleursSW.accent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(libellePastille(n),
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700)),
+                              );
+                            },
+                          ),
+                          const Icon(Icons.chevron_right,
+                              color: CouleursSW.texteSecondaire),
+                        ],
+                      ),
+                      onTap: () async {
+                        await Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => const EcranNotifications()));
+                        // au retour, le nombre de non lues a pu changer
+                        actualiserNonLues();
+                      },
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.person_search_outlined,
+                          color: CouleursSW.texteSecondaire, size: 22),
+                      title: Text('Trouver des amis', style: typo.bodyMedium),
+                      trailing: const Icon(Icons.chevron_right,
+                          color: CouleursSW.texteSecondaire),
+                      onTap: widget.onOuvrirRecherche,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.person_add_alt_outlined,
+                          color: CouleursSW.texteSecondaire, size: 22),
+                      title: Text('Inviter un ami', style: typo.bodyMedium),
+                      trailing: const Icon(Icons.ios_share,
+                          color: CouleursSW.texteSecondaire, size: 18),
+                      onTap: utilisateur == null
+                          ? null
+                          : () => inviterUnAmi(utilisateur.pseudo),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.block,
+                          color: CouleursSW.texteSecondaire, size: 22),
+                      title: Text('Personnes bloquées', style: typo.bodyMedium),
+                      trailing: const Icon(Icons.chevron_right,
+                          color: CouleursSW.texteSecondaire),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const EcranBlocages())),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.policy_outlined,
+                          color: CouleursSW.texteSecondaire, size: 22),
+                      title: Text('Confidentialité', style: typo.bodyMedium),
+                      trailing: const Icon(Icons.open_in_new,
+                          color: CouleursSW.texteSecondaire, size: 18),
+                      onTap: () => _ouvrirPageLegale('/confidentialite'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.gavel_outlined,
+                          color: CouleursSW.texteSecondaire, size: 22),
+                      title: Text('Mentions légales', style: typo.bodyMedium),
+                      trailing: const Icon(Icons.open_in_new,
+                          color: CouleursSW.texteSecondaire, size: 18),
+                      onTap: () => _ouvrirPageLegale('/mentions-legales'),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.logout,
+                          color: CouleursSW.danger, size: 22),
+                      title: Text('Se déconnecter',
+                          style: typo.bodyMedium
+                              ?.copyWith(color: CouleursSW.danger)),
+                      onTap: () => _confirmerDeconnexion(context),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.delete_forever_outlined,
+                          color: CouleursSW.danger, size: 22),
+                      title: Text('Supprimer mon compte',
+                          style: typo.bodyMedium
+                              ?.copyWith(color: CouleursSW.danger)),
+                      onTap: () => _confirmerSuppression(context),
                     ),
                   ],
                 ),
               ),
-              vide: Card(
-                child: ListTile(
-                  leading: const Icon(Icons.collections_bookmark_outlined),
-                  title: Text('Crée ta première collection', style: typo.bodyMedium),
-                  subtitle: Text(
-                      'Tes séries de Noël, tes films préférés…',
-                      style: typo.bodySmall),
-                  onTap: _nouvelleCollection,
-                ),
-              ),
-            ),
-            // celles des autres que j'aime : la rangée n'apparaît qu'une
-            // fois chargée et non vide (pas de `vide`)
-            RangeeCollections(
-              collections: _aimees,
-              surOuvrir: (c) => _ouvrirCollection(c.idCollection),
-              afficherAuteur: true,
-              entete: const Padding(
-                padding: EdgeInsets.only(top: 28, bottom: 12),
-                child: _TitreSection(titre: 'Collections que j’aime'),
-              ),
-            ),
-            const SizedBox(height: 28),
-            // Séries et films mis de côté depuis leur fiche : sans cette
-            // section, le bouton « À voir plus tard » écrivait dans le vide.
-            _TitreSection(titre: 'À voir'),
-            const SizedBox(height: 12),
-            CarrouselResultats(
-                resultats: _aVoir,
-                surOuvrir: (r) => ouvrirFiche(context, r)),
-            const SizedBox(height: 28),
-            _TitreSection(titre: 'Vu récemment'),
-            const SizedBox(height: 12),
-            CarrouselResultats(
-                resultats: _filmsVus,
-                surOuvrir: (r) => ouvrirFiche(context, r)),
-            const SizedBox(height: 28),
-            Card(
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.edit_outlined,
-                        color: CouleursSW.texteSecondaire, size: 22),
-                    title: Text('Modifier le profil', style: typo.bodyMedium),
-                    trailing: const Icon(Icons.chevron_right,
-                        color: CouleursSW.texteSecondaire),
-                    onTap: utilisateur == null
-                        ? null
-                        : () => _modifierProfil(context, utilisateur),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.notifications_outlined,
-                        color: CouleursSW.texteSecondaire, size: 22),
-                    title: Text('Notifications', style: typo.bodyMedium),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ValueListenableBuilder<int>(
-                          valueListenable: nonLues,
-                          builder: (context, n, _) {
-                            if (n == 0) return const SizedBox.shrink();
-                            return Container(
-                              margin: const EdgeInsets.only(right: 8),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: CouleursSW.accent,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(libellePastille(n),
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700)),
-                            );
-                          },
-                        ),
-                        const Icon(Icons.chevron_right,
-                            color: CouleursSW.texteSecondaire),
-                      ],
-                    ),
-                    onTap: () async {
-                      await Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => const EcranNotifications()));
-                      // au retour, le nombre de non lues a pu changer
-                      actualiserNonLues();
-                    },
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.person_search_outlined,
-                        color: CouleursSW.texteSecondaire, size: 22),
-                    title: Text('Trouver des amis', style: typo.bodyMedium),
-                    trailing: const Icon(Icons.chevron_right,
-                        color: CouleursSW.texteSecondaire),
-                    onTap: widget.onOuvrirRecherche,
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.person_add_alt_outlined,
-                        color: CouleursSW.texteSecondaire, size: 22),
-                    title: Text('Inviter un ami', style: typo.bodyMedium),
-                    trailing: const Icon(Icons.ios_share,
-                        color: CouleursSW.texteSecondaire, size: 18),
-                    onTap: utilisateur == null
-                        ? null
-                        : () => inviterUnAmi(utilisateur.pseudo),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.block,
-                        color: CouleursSW.texteSecondaire, size: 22),
-                    title: Text('Personnes bloquées', style: typo.bodyMedium),
-                    trailing: const Icon(Icons.chevron_right,
-                        color: CouleursSW.texteSecondaire),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => const EcranBlocages())),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.policy_outlined,
-                        color: CouleursSW.texteSecondaire, size: 22),
-                    title: Text('Confidentialité', style: typo.bodyMedium),
-                    trailing: const Icon(Icons.open_in_new,
-                        color: CouleursSW.texteSecondaire, size: 18),
-                    onTap: () => _ouvrirPageLegale('/confidentialite'),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.gavel_outlined,
-                        color: CouleursSW.texteSecondaire, size: 22),
-                    title: Text('Mentions légales', style: typo.bodyMedium),
-                    trailing: const Icon(Icons.open_in_new,
-                        color: CouleursSW.texteSecondaire, size: 18),
-                    onTap: () => _ouvrirPageLegale('/mentions-legales'),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.logout,
-                        color: CouleursSW.danger, size: 22),
-                    title: Text('Se déconnecter',
-                        style: typo.bodyMedium
-                            ?.copyWith(color: CouleursSW.danger)),
-                    onTap: () => _confirmerDeconnexion(context),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.delete_forever_outlined,
-                        color: CouleursSW.danger, size: 22),
-                    title: Text('Supprimer mon compte',
-                        style: typo.bodyMedium
-                            ?.copyWith(color: CouleursSW.danger)),
-                    onTap: () => _confirmerSuppression(context),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 32),
-            const _CreditTmdb(),
-          ],
+              const SizedBox(height: 32),
+              const _CreditTmdb(),
+            ],
+          ),
         ),
       ),
     );
@@ -481,7 +484,7 @@ class _CarteCommunaute extends StatelessWidget {
     return Card(
       child: ListTile(
         leading: const Icon(Icons.people_outline,
-            color: CouleursSW.accent, size: 24),
+            color: CouleursSW.texteSecondaire, size: 24),
         title: Text('Ma communauté', style: typo.bodyMedium),
         subtitle: FutureBuilder<ProfilPublic>(
           future: communaute,
@@ -549,7 +552,7 @@ class _MiniStat extends StatelessWidget {
         child: Column(
           children: [
             Text(valeur,
-                style: typo.titleMedium?.copyWith(color: CouleursSW.accent),
+                style: typo.titleMedium,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
             const SizedBox(height: 3),
@@ -576,7 +579,7 @@ class _Avatar extends StatelessWidget {
       width: 76,
       height: 76,
       decoration: BoxDecoration(
-        color: CouleursSW.accent.withValues(alpha: .2),
+        color: CouleursSW.glaceActive,
         shape: BoxShape.circle,
       ),
       child: Center(
@@ -589,7 +592,7 @@ class _Avatar extends StatelessWidget {
           style: GoogleFonts.sora(
               fontSize: 26,
               fontWeight: FontWeight.w700,
-              color: CouleursSW.accent),
+              color: CouleursSW.texte),
         ),
       ),
     );
@@ -660,7 +663,7 @@ class _FeuilleEditionProfilState extends State<_FeuilleEditionProfil> {
       if (!mounted) return;
       Navigator.of(context).pop();
       messager.showSnackBar(
-          const SnackBar(content: Text('Profil mis à jour ✓')));
+          const SnackBar(content: Text('Profil mis à jour')));
     } on ExceptionApi catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -832,7 +835,7 @@ class _CaseAvatar extends StatelessWidget {
           color: CouleursSW.surface,
           shape: BoxShape.circle,
           border: Border.all(
-            color: selectionne ? CouleursSW.accent : Colors.transparent,
+            color: selectionne ? CouleursSW.texte : Colors.transparent,
             width: 2.5,
           ),
         ),

@@ -135,7 +135,7 @@ void main() {
     expect(_vu(tester, 'Titre 2-3'), isFalse, reason: 'pas encore diffusé');
     expect(find.text('Tout cocher'), findsNothing);
     // les cartes des saisons, derrière la feuille
-    expect(find.text('2 / 2 ✓'), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
   });
 
   testWidgets('rien à proposer quand on regarde dans l\'ordre',

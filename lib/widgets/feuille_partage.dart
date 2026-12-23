@@ -128,7 +128,7 @@ class _Choix extends StatelessWidget {
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
     return ListTile(
-      leading: Icon(icone, color: CouleursSW.accent, size: 24),
+      leading: Icon(icone, color: CouleursSW.texteSecondaire, size: 24),
       title: Text(titre, style: typo.bodyMedium),
       subtitle: Text(
         detail,

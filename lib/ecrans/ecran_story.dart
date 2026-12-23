@@ -9,6 +9,7 @@ import '../api/client_api.dart';
 import '../modeles/modeles.dart';
 import '../services/partage.dart';
 import '../widgets/chargeur_async.dart';
+import '../widgets/fond_glace.dart';
 import '../widgets/image_story.dart';
 import '../widgets/verre.dart';
 import 'ecran_epingles.dart';
@@ -24,6 +25,7 @@ class EcranStory extends StatefulWidget {
 class _EcranStoryState extends State<EcranStory> {
   final _cadre = GlobalKey();
   late Future<ProfilPublic> _profil = _charger();
+  ui.Image? _lumiere;
   bool _envoi = false;
 
   // ignore : l'erreur est affichée par ChargeurAsync (cf. ecran_lien.dart)
@@ -45,7 +47,23 @@ class _EcranStoryState extends State<EcranStory> {
             onError: (_, _) {},
           ),
     ]);
+    final lumiere = await peindreLumiere(
+      profil.vitrine.affichePreferee,
+      Portee.haut,
+    );
+    if (mounted) {
+      _lumiere?.dispose();
+      _lumiere = lumiere;
+    } else {
+      lumiere?.dispose();
+    }
     return profil;
+  }
+
+  @override
+  void dispose() {
+    _lumiere?.dispose();
+    super.dispose();
   }
 
   Future<void> _choisirPreferes(ProfilPublic profil) async {
@@ -106,7 +124,7 @@ class _EcranStoryState extends State<EcranStory> {
                       child: FittedBox(
                         child: RepaintBoundary(
                           key: _cadre,
-                          child: ImageStory(profil: profil),
+                          child: ImageStory(profil: profil, lumiere: _lumiere),
                         ),
                       ),
                     ),

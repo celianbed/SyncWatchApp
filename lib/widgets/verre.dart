@@ -190,7 +190,7 @@ class SelecteurVerre extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: CouleursSW.surface,
+        color: CouleursSW.glace,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -207,14 +207,14 @@ class SelecteurVerre extends StatelessWidget {
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(vertical: 9),
                     decoration: BoxDecoration(
-                      color: i == choisi ? CouleursSW.accent : null,
+                      color: i == choisi ? CouleursSW.glaceActive : null,
                       borderRadius: BorderRadius.circular(9),
                     ),
                     child: Text(
                       libelle,
                       style: typo.bodySmall?.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: i == choisi ? Colors.white : null,
+                        color: i == choisi ? CouleursSW.texte : null,
                       ),
                     ),
                   ),

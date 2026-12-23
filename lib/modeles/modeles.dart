@@ -131,6 +131,10 @@ class Vitrine {
   final List<String> genres;
   final Epingles epingles;
 
+  /// L'affiche qui éclaire le profil : le premier de ses préférés.
+  String? get affichePreferee =>
+      (epingles.series.firstOrNull ?? epingles.films.firstOrNull)?.affiche;
+
   Vitrine.depuisJson(Map<String, dynamic> json)
       : minutes = json['minutes'] as int? ?? 0,
         genres = (json['genres'] as List? ?? const []).cast<String>(),
@@ -322,12 +326,31 @@ class AccueilEntree {
   final SerieResume serie;
   final ProchainEpisode episode;
 
-  const AccueilEntree({required this.serie, required this.episode});
+  /// Dernier épisode coché de cette série. null : aucun, ou API plus ancienne.
+  final DateTime? derniereVue;
+
+  const AccueilEntree(
+      {required this.serie, required this.episode, this.derniereVue});
 
   AccueilEntree.depuisJson(Map<String, dynamic> json)
       : serie = SerieResume.depuisJson(json['serie'] as Map<String, dynamic>),
         episode =
-            ProchainEpisode.depuisJson(json['episode'] as Map<String, dynamic>);
+            ProchainEpisode.depuisJson(json['episode'] as Map<String, dynamic>),
+        derniereVue = _date(json['derniere_vue']);
+}
+
+/// L'affiche de la série qu'on regarde en ce moment : la dernière dont on a
+/// coché un épisode. Si l'on n'en sait rien, la première de la liste.
+String? afficheEnCours(List<AccueilEntree> entrees) {
+  AccueilEntree? choisie;
+  for (final e in entrees) {
+    final vue = e.derniereVue, meilleure = choisie?.derniereVue;
+    if (choisie == null ||
+        (vue != null && (meilleure == null || vue.isAfter(meilleure)))) {
+      choisie = e;
+    }
+  }
+  return choisie?.serie.affiche;
 }
 
 class CalendrierEntree {

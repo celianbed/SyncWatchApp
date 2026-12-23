@@ -15,6 +15,7 @@ import '../widgets/section_casting.dart';
 import '../widgets/bouton_bande_annonce.dart';
 import '../widgets/feuille_recommander.dart';
 import '../widgets/fiche_extras.dart';
+import '../widgets/fond_glace.dart';
 import '../widgets/progression_abonnements.dart';
 import 'ecran_liste_resultats.dart';
 import '../widgets/feuille_verre.dart';
@@ -144,7 +145,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
           corps: {'statut_suivi': statut});
       _snack(statut == 'a_voir'
           ? 'Ajoutée à ta liste « À voir »'
-          : 'Série suivie ✓');
+          : 'Série suivie');
       // suivre remplit le cache (saisons, épisodes) : on les charge en fond, sans spinner
       await _charger(silencieux: true);
     } on ExceptionApi catch (e) {
@@ -160,7 +161,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
     try {
       await api.patch('/series/${widget.referenceTmdb}/suivre',
           corps: {'statut_suivi': statut});
-      _snack('Série marquée « ${libellesStatutSuivi[statut]} » ✓');
+      _snack('Série marquée « ${libellesStatutSuivi[statut]} »');
     } on ExceptionApi catch (e) {
       if (mounted) setState(() => _suivi = avant); // rollback
       _snack(e.message);
@@ -177,7 +178,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
     try {
       await api.patch('/series/${widget.referenceTmdb}/suivre',
           corps: {'favori': !avant.favori});
-      _snack(avant.favori ? 'Retirée de tes favoris' : 'Ajoutée à tes favoris ♥');
+      _snack(avant.favori ? 'Retirée de tes favoris' : 'Ajoutée à tes favoris');
     } on ExceptionApi catch (e) {
       if (mounted) setState(() => _suivi = avant); // rollback
       _snack(e.message);
@@ -211,7 +212,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
       } else {
         await api.post('/episodes/${episode.idEpisode}/vu');
         _commencee();
-        _snack('$libelle marqué vu ✓');
+        _snack('$libelle marqué vu');
       }
     } on ExceptionApi catch (e) {
       if (mounted) setState(() => episode.vu = avant);
@@ -244,7 +245,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
       } else {
         await api.post('/saisons/${saison.idSaison}/vu');
         _commencee();
-        _snack('Saison ${saison.numSaison} marquée vue ✓');
+        _snack('Saison ${saison.numSaison} marquée vue');
       }
     } on ExceptionApi catch (e) {
       if (mounted) {
@@ -296,8 +297,8 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
       await api.post('/episodes/${episode.idEpisode}/vu-jusqu-ici');
       _commencee();
       _snack(manquants.length == 1
-          ? '1 épisode marqué vu ✓'
-          : '${manquants.length} épisodes marqués vus ✓');
+          ? '1 épisode marqué vu'
+          : '${manquants.length} épisodes marqués vus');
     } on ExceptionApi catch (e) {
       cocher(false);
       _snack(e.message);
@@ -351,119 +352,123 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
     final typo = Theme.of(context).textTheme;
     final progression = progressionSerie(_saisons);
 
-    return Scaffold(
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          _Bandeau(
-            serie: serie,
-            actions: ActionsFicheVerre(
-              favori: _suivi?.favori,
-              surFavori: _basculerFavori,
-              surAjouter: () => ouvrirAjoutCollection(context,
-                  type: 'serie', referenceTmdb: widget.referenceTmdb),
-              surRecommander: () => ouvrirRecommander(context,
-                  referenceTmdb: widget.referenceTmdb, type: 'serie'),
+    return LumiereAffiche(
+      chemin: serie.imageDeFond ?? serie.affiche,
+      portee: Portee.page,
+      child: Scaffold(
+        body: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            _Bandeau(
+              serie: serie,
+              actions: ActionsFicheVerre(
+                favori: _suivi?.favori,
+                surFavori: _basculerFavori,
+                surAjouter: () => ouvrirAjoutCollection(context,
+                    type: 'serie', referenceTmdb: widget.referenceTmdb),
+                surRecommander: () => ouvrirRecommander(context,
+                    referenceTmdb: widget.referenceTmdb, type: 'serie'),
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                        child: Text(serie.titre, style: typo.headlineMedium)),
-                    // sur iOS 26, ces actions sont en verre sur l'image du haut
-                    if (!verreNatif) ...[
-                    if (_suivi case final suivi?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                          child: Text(serie.titre, style: typo.headlineMedium)),
+                      // sur iOS 26, ces actions sont en verre sur l'image du haut
+                      if (!verreNatif) ...[
+                      if (_suivi case final suivi?)
+                        IconButton(
+                          icon: Icon(
+                              suivi.favori ? Icons.favorite : Icons.favorite_border,
+                              color: suivi.favori
+                                  ? CouleursSW.danger
+                                  : CouleursSW.texteSecondaire),
+                          tooltip: suivi.favori
+                              ? 'Retirer des favoris'
+                              : 'Ajouter aux favoris',
+                          onPressed: _basculerFavori,
+                        ),
                       IconButton(
-                        icon: Icon(
-                            suivi.favori ? Icons.favorite : Icons.favorite_border,
-                            color: suivi.favori
-                                ? CouleursSW.danger
-                                : CouleursSW.texteSecondaire),
-                        tooltip: suivi.favori
-                            ? 'Retirer des favoris'
-                            : 'Ajouter aux favoris',
-                        onPressed: _basculerFavori,
+                        icon: const Icon(Icons.playlist_add,
+                            color: CouleursSW.texteSecondaire),
+                        tooltip: 'Ajouter à une collection',
+                        onPressed: () => ouvrirAjoutCollection(context,
+                            type: 'serie', referenceTmdb: widget.referenceTmdb),
                       ),
-                    IconButton(
-                      icon: const Icon(Icons.playlist_add,
-                          color: CouleursSW.texteSecondaire),
-                      tooltip: 'Ajouter à une collection',
-                      onPressed: () => ouvrirAjoutCollection(context,
-                          type: 'serie', referenceTmdb: widget.referenceTmdb),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.send_outlined,
-                          color: CouleursSW.texteSecondaire),
-                      tooltip: 'Recommander à un ami',
-                      onPressed: () => ouvrirRecommander(context,
-                          referenceTmdb: widget.referenceTmdb, type: 'serie'),
-                    ),
+                      IconButton(
+                        icon: const Icon(Icons.send_outlined,
+                            color: CouleursSW.texteSecondaire),
+                        tooltip: 'Recommander à un ami',
+                        onPressed: () => ouvrirRecommander(context,
+                            referenceTmdb: widget.referenceTmdb, type: 'serie'),
+                      ),
+                      ],
                     ],
-                  ],
-                ),
-                const SizedBox(height: 10),
-                ChipsGenres(genres: serie.genres),
-                const SizedBox(height: 10),
-                Text(_meta(serie), style: typo.bodySmall),
-                const SizedBox(height: 20),
-                BlocNoterFiche(
-                    idSerie: serie.idSerie, noteTmdb: serie.noteMoyenneTmdb),
-                const SizedBox(height: 12),
-                _boutonSuivi(),
-                BoutonBandeAnnonce(
-                    type: 'series',
-                    referenceTmdb: widget.referenceTmdb,
-                    titre: serie.titre),
-                if (_saisons.isNotEmpty && progression.total > 0) ...[
-                  const SizedBox(height: 20),
-                  Text('${progression.vus} / ${progression.total} épisodes vus',
-                      style: typo.bodySmall
-                          ?.copyWith(color: CouleursSW.texte)),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                        value: progression.vus / progression.total,
-                        minHeight: 6),
                   ),
-                ],
-                if (_saisons.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  ChipsGenres(genres: serie.genres),
+                  const SizedBox(height: 10),
+                  Text(_meta(serie), style: typo.bodySmall),
                   const SizedBox(height: 20),
-                  for (final saison
-                      in _saisons.where((s) => s.numSaison > 0)) ...[
-                    _CarteSaison(
-                        saison: saison,
-                        surOuvrir: () => _ouvrirSaison(saison)),
-                    const SizedBox(height: 12),
-                  ],
-                ] else if (_suivi == null) ...[
-                  const SizedBox(height: 20),
-                  Text(
-                      'Suis la série pour voir ses saisons et cocher tes épisodes.',
-                      style: typo.bodySmall),
-                ],
-                if (serie.synopsis != null && serie.synopsis!.isNotEmpty) ...[
+                  BlocNoterFiche(
+                      idSerie: serie.idSerie, noteTmdb: serie.noteMoyenneTmdb),
                   const SizedBox(height: 12),
-                  Text(serie.synopsis!,
-                      style: typo.bodySmall?.copyWith(height: 1.5)),
+                  _boutonSuivi(),
+                  BoutonBandeAnnonce(
+                      type: 'series',
+                      referenceTmdb: widget.referenceTmdb,
+                      titre: serie.titre),
+                  if (_saisons.isNotEmpty && progression.total > 0) ...[
+                    const SizedBox(height: 20),
+                    Text('${progression.vus} / ${progression.total} épisodes vus',
+                        style: typo.bodySmall
+                            ?.copyWith(color: CouleursSW.texte)),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                          value: progression.vus / progression.total,
+                          minHeight: 6),
+                    ),
+                  ],
+                  if (_saisons.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    for (final saison
+                        in _saisons.where((s) => s.numSaison > 0)) ...[
+                      _CarteSaison(
+                          saison: saison,
+                          surOuvrir: () => _ouvrirSaison(saison)),
+                      const SizedBox(height: 12),
+                    ],
+                  ] else if (_suivi == null) ...[
+                    const SizedBox(height: 20),
+                    Text(
+                        'Suis la série pour voir ses saisons et cocher tes épisodes.',
+                        style: typo.bodySmall),
+                  ],
+                  if (serie.synopsis != null && serie.synopsis!.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(serie.synopsis!,
+                        style: typo.bodySmall?.copyWith(height: 1.5)),
+                  ],
+                  SectionCasting(
+                      type: 'series', referenceTmdb: widget.referenceTmdb),
+                  ProgressionAbonnements(referenceTmdb: widget.referenceTmdb),
+                  AvisAbonnements(cle: 'id_serie', id: serie.idSerie),
+                  SectionOuRegarder(plateformes: _plateformes),
+                  SectionSimilaires(
+                      resultats: _similaires, surOuvrir: _ouvrirResultat),
                 ],
-                SectionCasting(
-                    type: 'series', referenceTmdb: widget.referenceTmdb),
-                ProgressionAbonnements(referenceTmdb: widget.referenceTmdb),
-                AvisAbonnements(cle: 'id_serie', id: serie.idSerie),
-                SectionOuRegarder(plateformes: _plateformes),
-                SectionSimilaires(
-                    resultats: _similaires, surOuvrir: _ouvrirResultat),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -497,13 +502,8 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () => _suivre(statut: 'a_voir'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: CouleursSW.accent,
-              side: const BorderSide(color: CouleursSW.accent),
-              minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-            ),
+            style:
+                OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             icon: const Icon(Icons.bookmark_add_outlined, size: 20),
             label: const Text('À voir plus tard'),
           ),
@@ -549,7 +549,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
               ListTile(
                 title: Text(entree.value),
                 trailing: _suivi?.statutSuivi == entree.key
-                    ? const Icon(Icons.check, color: CouleursSW.accent)
+                    ? const Icon(Icons.check, color: CouleursSW.texte)
                     : null,
                 onTap: () {
                   Navigator.of(contexteFeuille).pop();
@@ -656,7 +656,7 @@ class _EcranFicheSerieState extends State<EcranFicheSerie> {
                                 ? Icons.check_circle
                                 : Icons.check_circle_outline,
                             color: episode.vu
-                                ? CouleursSW.succes
+                                ? CouleursSW.accent
                                 : CouleursSW.texteSecondaire),
                         // un épisode vu se décoche : c'est le rattrapage d'un
                         // clic malencontreux, il n'y en avait aucun avant.
@@ -695,7 +695,7 @@ class _BandeauRattrapage extends StatelessWidget {
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
         decoration: BoxDecoration(
-          color: CouleursSW.accent.withValues(alpha: .15),
+          color: CouleursSW.glace,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -724,21 +724,25 @@ class _Bandeau extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // l'image s'efface vers le bas et laisse voir le fond de la page
           if (url != null)
-            CachedNetworkImage(imageUrl: url, fit: BoxFit.cover)
-          else
-            Container(color: CouleursSW.surface),
-          // fondu vers le fond de l'écran, comme sur la maquette
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
+            ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (zone) => const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, CouleursSW.fond],
-                stops: [.4, 1],
-              ),
+                colors: [
+                  Colors.black,
+                  Color(0xD9000000),
+                  Color(0x80000000),
+                  Color(0x2E000000),
+                  Color(0x0A000000),
+                  Colors.transparent,
+                ],
+                stops: [.25, .45, .65, .82, .92, 1],
+              ).createShader(zone),
+              child: CachedNetworkImage(imageUrl: url, fit: BoxFit.cover),
             ),
-          ),
           if (verreNatif)
             SafeArea(
               child: Padding(
@@ -814,18 +818,17 @@ class _CarteSaison extends StatelessWidget {
                         borderRadius: BorderRadius.circular(3),
                         child: LinearProgressIndicator(
                             value: total == 0 ? 0 : vus / total,
-                            minHeight: 6,
-                            color: CouleursSW.succes),
+                            minHeight: 6),
                       ),
                     ),
                   ],
                 ),
               ),
               Text(
-                complete ? '$vus / $total ✓' : '$vus / $total',
+                '$vus / $total',
                 style: typo.bodySmall?.copyWith(
                     color: complete
-                        ? CouleursSW.succes
+                        ? CouleursSW.texte
                         : CouleursSW.texteSecondaire,
                     fontWeight: FontWeight.w600),
               ),

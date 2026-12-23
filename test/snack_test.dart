@@ -27,7 +27,7 @@ Future<double> hauteurApres(
 }
 
 void main() {
-  const texte = 'Game of Thrones S01E01 marqué vu ✓';
+  const texte = 'Game of Thrones S01E01 marqué vu';
 
   testWidgets('la barre ne grandit pas à cause du bouton', (tester) async {
     final nue = await hauteurApres(tester,

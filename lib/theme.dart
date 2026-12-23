@@ -1,24 +1,42 @@
-// Charte graphique Sync Watch — dark mode par défaut.
+// Charte graphique Sync Watch, en sombre.
 // Titres Sora · UI Inter · Rayons 12-16 px · Affiches 2:3.
+//
+// Le violet se mérite : l'action principale d'un écran, une progression, un
+// réglage allumé, l'onglet ouvert. L'or, c'est les étoiles. Tout le reste est
+// neutre, et la couleur vient des affiches (cf. widgets/fond_glace.dart).
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'widgets/fond_glace.dart';
+
 abstract final class CouleursSW {
-  static const fond = Color(0xFF0F172A);
-  static const surface = Color(0xFF1E293B);
-  static const accent = Color(0xFF8B5CF6);
-  static const accentSecondaire = Color(0xFF22D3EE);
-  static const succes = Color(0xFF34D399);
-  static const texte = Color(0xFFF1F5F9);
-  static const texteSecondaire = Color(0xFF94A3B8);
-  static const danger = Color(0xFFF87171);
+  static const fond = Color(0xFF0D1424);
+
+  /// Opaque : les feuilles, les menus, les messages, une affiche absente.
+  static const surface = Color(0xFF1B2538);
+
+  /// Posée sur la page : translucide, elle laisse passer la lumière du fond.
+  static const glace = Color(0x17E2EAF8);
+
+  /// La même, sous l'option choisie.
+  static const glaceActive = Color(0x47E2EAF8);
+
+  static const accent = Color(0xFF8656F4);
+
+  /// L'accent en texte ou en icône : plus clair, pour rester lisible.
+  static const accentClair = Color(0xFFB69DFF);
+  static const etoile = Color(0xFFE3B65B);
+  static const succes = Color(0xFF7DBE9A);
+  static const texte = Color(0xFFF4F5FB);
+  static const texteSecondaire = Color(0xFFB4BCCB);
+  static const danger = Color(0xFFE5706E);
 }
 
 ThemeData themeSyncWatch() {
   final schema = const ColorScheme.dark(
     primary: CouleursSW.accent,
     onPrimary: Colors.white,
-    secondary: CouleursSW.accentSecondaire,
+    secondary: CouleursSW.etoile,
     onSecondary: CouleursSW.fond,
     tertiary: CouleursSW.succes,
     surface: CouleursSW.surface,
@@ -51,25 +69,32 @@ ThemeData themeSyncWatch() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: schema,
-    scaffoldBackgroundColor: CouleursSW.fond,
+    // la page est peinte par PageGlace, sous l'écran
+    scaffoldBackgroundColor: Colors.transparent,
+    // une puce se peint sur la couleur de toile : opaque, elle cacherait le fond
+    canvasColor: Colors.transparent,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {TargetPlatform.iOS: PageGlace()},
+    ),
     textTheme: typo,
     appBarTheme: AppBarTheme(
-      backgroundColor: CouleursSW.fond,
+      backgroundColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: typo.titleLarge,
       iconTheme: const IconThemeData(color: CouleursSW.texte),
     ),
     cardTheme: const CardThemeData(
-      color: CouleursSW.surface,
+      color: CouleursSW.glace,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
+      shape: AreteGlace(
           borderRadius: BorderRadius.all(Radius.circular(16))),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: CouleursSW.surface,
+      fillColor: CouleursSW.glace,
       hintStyle: GoogleFonts.inter(fontSize: 15, color: CouleursSW.texteSecondaire),
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -85,38 +110,53 @@ ThemeData themeSyncWatch() {
         foregroundColor: Colors.white,
         elevation: 0,
         minimumSize: const Size.fromHeight(48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: const AreteGlace(
+            borderRadius: BorderRadius.all(Radius.circular(14))),
         textStyle:
             GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
+    chipTheme: const ChipThemeData(
+      backgroundColor: CouleursSW.glace,
+      selectedColor: CouleursSW.glaceActive,
+      showCheckmark: false,
+      side: BorderSide.none,
+      shape: StadiumBorder(),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: CouleursSW.texte,
+        side: BorderSide(color: Colors.white.withValues(alpha: .18)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: CouleursSW.accent,
+        foregroundColor: CouleursSW.texteSecondaire,
         textStyle:
             GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: CouleursSW.surface,
-      indicatorColor: CouleursSW.accent.withValues(alpha: .18),
+      indicatorColor: CouleursSW.glaceActive,
       height: 64,
       labelTextStyle: WidgetStateProperty.resolveWith((etats) =>
           GoogleFonts.inter(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: etats.contains(WidgetState.selected)
-                  ? CouleursSW.accent
+                  ? CouleursSW.accentClair
                   : CouleursSW.texteSecondaire)),
       iconTheme: WidgetStateProperty.resolveWith((etats) => IconThemeData(
           size: 22,
           color: etats.contains(WidgetState.selected)
-              ? CouleursSW.accent
+              ? CouleursSW.accentClair
               : CouleursSW.texteSecondaire)),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: CouleursSW.accent,
-      linearTrackColor: Color(0xFF0B1120),
+      linearTrackColor: Color(0x24E6EEFF),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: CouleursSW.surface,

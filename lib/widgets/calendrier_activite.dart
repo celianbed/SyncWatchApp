@@ -8,7 +8,7 @@ import '../util/format.dart';
 
 abstract final class CouleursStats {
   /// Case d'un jour sans visionnage, et piste vide d'une jauge.
-  static const vide = Color(0xFF2B3850);
+  static const vide = Color(0x1FD6DEFF);
 
   /// Du moins au plus : une seule teinte, de plus en plus claire.
   static const intensites = [

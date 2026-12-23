@@ -50,7 +50,7 @@ class _SqueletteState extends State<Squelette>
     // pénible, voire nauséeuse, pour qui a activé ce réglage système.
     final anime = !MediaQuery.disableAnimationsOf(context);
     final forme = BoxDecoration(
-      color: CouleursSW.surface,
+      color: CouleursSW.glace,
       borderRadius: BorderRadius.circular(widget.rayon),
     );
 
@@ -59,7 +59,7 @@ class _SqueletteState extends State<Squelette>
           width: widget.largeur, height: widget.hauteur, decoration: forme);
     }
     return FadeTransition(
-      opacity: Tween<double>(begin: .45, end: .9).animate(
+      opacity: Tween<double>(begin: .5, end: 1).animate(
           CurvedAnimation(parent: _pulsation, curve: Curves.easeInOut)),
       child: Container(
           width: widget.largeur, height: widget.hauteur, decoration: forme),

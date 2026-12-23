@@ -12,21 +12,17 @@ import 'package:provider/provider.dart';
 
 import '../api/session.dart';
 import '../theme.dart';
-import '../widgets/halo.dart';
 import '../widgets/verre.dart';
 
 class _Diapo {
   final String titre;
   final String texte;
 
-  /// Teinte dominante : les halos du fond et la pastille active s'y accordent.
-  final Color couleur;
   final Widget maquette;
 
   const _Diapo({
     required this.titre,
     required this.texte,
-    required this.couleur,
     required this.maquette,
   });
 }
@@ -36,21 +32,18 @@ const _diapos = [
     titre: 'Tes séries et tes films\nau même endroit',
     texte:
         'Ajoute ce que tu regardes, tu retrouves tout ici.',
-    couleur: CouleursSW.accent,
     maquette: _MaquetteBibliotheque(),
   ),
   _Diapo(
     titre: 'Tu en étais où\ndéjà ?',
     texte:
         'Coche les épisodes que tu as vus, on te montre le prochain.',
-    couleur: CouleursSW.succes,
     maquette: _MaquetteReprise(),
   ),
   _Diapo(
     titre: 'Ne rate plus\nun épisode',
     texte:
         'Tu reçois une notif quand un nouvel épisode est sorti.',
-    couleur: CouleursSW.accentSecondaire,
     maquette: _MaquetteNotification(),
   ),
 ];
@@ -92,71 +85,53 @@ class _EcranOnboardingState extends State<EcranOnboarding> {
     }
   }
 
-  /// Teinte interpolée entre la diapo courante et la suivante.
-  Color _teinte() {
-    final p = _position.clamp(0.0, (_diapos.length - 1).toDouble());
-    final bas = p.floor(), haut = p.ceil();
-    return Color.lerp(_diapos[bas].couleur, _diapos[haut].couleur, p - bas)!;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // rebâtit à chaque pixel de glissement : la parallaxe et les halos suivent
+      // rebâtit à chaque pixel de glissement : la parallaxe suit le doigt
       body: AnimatedBuilder(
         animation: _pages,
-        builder: (context, _) {
-          final teinte = _teinte();
-          return Stack(
+        builder: (context, _) => SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Halo(couleur: teinte, alignement: const Alignment(-1.2, -0.9)),
-              const Halo(
-                  couleur: CouleursSW.accentSecondaire,
-                  alignement: Alignment(1.3, 1.0)),
-              SafeArea(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 12, top: 4),
-                        child: BoutonDiscretVerre(
-                            libelle: 'Passer', surTap: _terminer),
-                      ),
-                    ),
-                    Expanded(
-                      child: PageView.builder(
-                        controller: _pages,
-                        itemCount: _diapos.length,
-                        onPageChanged: (i) => setState(() => _index = i),
-                        itemBuilder: (_, i) => _PageDiapo(
-                          diapo: _diapos[i],
-                          // <0 : la diapo est déjà passée ; >0 : elle arrive
-                          ecart: i - _position,
-                        ),
-                      ),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (var i = 0; i < _diapos.length; i++)
-                          _Point(actif: i == _index, couleur: teinte),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                      child: BoutonPrincipalVerre(
-                        libelle: _derniere ? 'C’est parti !' : 'Suivant',
-                        surTap: _suivant,
-                      ),
-                    ),
-                  ],
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 12, top: 4),
+                  child: BoutonDiscretVerre(
+                      libelle: 'Passer', surTap: _terminer),
+                ),
+              ),
+              Expanded(
+                child: PageView.builder(
+                  controller: _pages,
+                  itemCount: _diapos.length,
+                  onPageChanged: (i) => setState(() => _index = i),
+                  itemBuilder: (_, i) => _PageDiapo(
+                    diapo: _diapos[i],
+                    // <0 : la diapo est déjà passée ; >0 : elle arrive
+                    ecart: i - _position,
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < _diapos.length; i++)
+                    _Point(actif: i == _index),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                child: BoutonPrincipalVerre(
+                  libelle: _derniere ? 'C’est parti !' : 'Suivant',
+                  surTap: _suivant,
                 ),
               ),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -191,8 +166,7 @@ class _PageDiapo extends StatelessWidget {
                   scale: 1 - distance * .08,
                   child: Opacity(
                     opacity: opacite,
-                    child: _CadreTelephone(
-                        teinte: diapo.couleur, child: diapo.maquette),
+                    child: _CadreTelephone(child: diapo.maquette),
                   ),
                 ),
               ),
@@ -226,10 +200,9 @@ class _PageDiapo extends StatelessWidget {
 
 /// Cadre de téléphone légèrement incliné, dans lequel vit chaque maquette.
 class _CadreTelephone extends StatelessWidget {
-  final Color teinte;
   final Widget child;
 
-  const _CadreTelephone({required this.teinte, required this.child});
+  const _CadreTelephone({required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -245,7 +218,7 @@ class _CadreTelephone extends StatelessWidget {
           border: Border.all(color: CouleursSW.surface, width: 2),
           boxShadow: [
             BoxShadow(
-              color: teinte.withValues(alpha: .22),
+              color: Colors.black.withValues(alpha: .4),
               blurRadius: 40,
               spreadRadius: -6,
               offset: const Offset(0, 14),
@@ -270,6 +243,16 @@ class _CadreTelephone extends StatelessWidget {
 // reprennent les couleurs, rayons et polices de la charte.
 // ---------------------------------------------------------------------------
 
+/// Teintes d'affiches : la couleur de l'app vient des titres, ici aussi.
+abstract final class _Teintes {
+  static const nuit = Color(0xFF5C80AB);
+  static const sable = Color(0xFFC89B6C);
+  static const foret = Color(0xFF5F918A);
+  static const brique = Color(0xFFB96A5C);
+  static const brume = Color(0xFF8D96A9);
+  static const olive = Color(0xFF9F9764);
+}
+
 /// Grille d'affiches — la bibliothèque.
 class _MaquetteBibliotheque extends StatelessWidget {
   const _MaquetteBibliotheque();
@@ -292,12 +275,12 @@ class _MaquetteBibliotheque extends StatelessWidget {
             childAspectRatio: 2 / 3,
             padding: EdgeInsets.zero,
             children: const [
-              _Affiche(CouleursSW.accent),
-              _Affiche(CouleursSW.accentSecondaire),
-              _Affiche(CouleursSW.succes),
-              _Affiche(CouleursSW.accentSecondaire),
-              _Affiche(CouleursSW.accent),
-              _Affiche(CouleursSW.danger),
+              _Affiche(_Teintes.nuit),
+              _Affiche(_Teintes.sable),
+              _Affiche(_Teintes.foret),
+              _Affiche(_Teintes.brume),
+              _Affiche(_Teintes.brique),
+              _Affiche(_Teintes.olive),
             ],
           ),
         ),
@@ -318,19 +301,17 @@ class _MaquetteReprise extends StatelessWidget {
         const _Etiquette('À REGARDER CE SOIR'),
         const SizedBox(height: 10),
         const _CarteReprise(
-            teinte: CouleursSW.accent, largeurTitre: 74, progression: .62),
+            teinte: _Teintes.nuit, largeurTitre: 74, progression: .62),
         const SizedBox(height: 8),
         const _CarteReprise(
-            teinte: CouleursSW.accentSecondaire,
-            largeurTitre: 56,
-            progression: .3),
+            teinte: _Teintes.sable, largeurTitre: 56, progression: .3),
         const SizedBox(height: 8),
         const _CarteReprise(
-            teinte: CouleursSW.danger, largeurTitre: 64, progression: .85),
+            teinte: _Teintes.brique, largeurTitre: 64, progression: .85),
         const Spacer(),
         Row(
           children: [
-            const Icon(Icons.check_circle, size: 15, color: CouleursSW.succes),
+            const Icon(Icons.check_circle, size: 15, color: CouleursSW.texte),
             const SizedBox(width: 6),
             Text('Épisode marqué vu',
                 style: GoogleFonts.inter(
@@ -362,8 +343,8 @@ class _MaquetteNotification extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    CouleursSW.accent.withValues(alpha: .55),
-                    CouleursSW.accentSecondaire.withValues(alpha: .3),
+                    _Teintes.nuit.withValues(alpha: .65),
+                    _Teintes.sable.withValues(alpha: .4),
                   ],
                 ),
               ),
@@ -520,7 +501,7 @@ class _CarteReprise extends StatelessWidget {
                     value: progression,
                     minHeight: 3,
                     backgroundColor: CouleursSW.fond,
-                    color: CouleursSW.succes,
+                    color: CouleursSW.accent,
                   ),
                 ),
               ],
@@ -575,8 +556,7 @@ class _Etiquette extends StatelessWidget {
 
 class _Point extends StatelessWidget {
   final bool actif;
-  final Color couleur;
-  const _Point({required this.actif, required this.couleur});
+  const _Point({required this.actif});
 
   @override
   Widget build(BuildContext context) {
@@ -586,8 +566,9 @@ class _Point extends StatelessWidget {
       width: actif ? 22 : 7,
       height: 7,
       decoration: BoxDecoration(
-        color:
-            actif ? couleur : CouleursSW.texteSecondaire.withValues(alpha: .35),
+        color: actif
+            ? CouleursSW.texte
+            : CouleursSW.texteSecondaire.withValues(alpha: .35),
         borderRadius: BorderRadius.circular(4),
       ),
     );

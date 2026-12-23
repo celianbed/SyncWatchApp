@@ -2,7 +2,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
-import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,7 +12,6 @@ import '../api/client_api.dart';
 import '../api/session.dart';
 import '../util/validation.dart';
 import '../theme.dart';
-import '../widgets/halo.dart';
 import '../widgets/feuille_verre.dart';
 import '../widgets/verre.dart';
 
@@ -172,269 +170,227 @@ class _EcranConnexionState extends State<EcranConnexion> {
   Widget build(BuildContext context) {
     final typo = Theme.of(context).textTheme;
     return Scaffold(
-      body: Stack(
-        children: [
-          const Halo(
-            couleur: CouleursSW.accent,
-            alignement: Alignment(-1.2, -1.0),
-          ),
-          const Halo(
-            couleur: CouleursSW.accentSecondaire,
-            alignement: Alignment(1.3, 1.1),
-          ),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 32,
-                ),
-                child: _mailAverifier != null
-                    ? _PanneauVerification(
-                        mailInitial: _mailAverifier!,
-                        identifiant: _identifiantAverifier,
-                        motDePasse: _mdpAverifier,
-                        surRetour: _revenirConnexion,
-                      )
-                    : Form(
-                        key: _formulaire,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Wordmark : la typo est le logo (pas de pastille)
-                            Text.rich(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 32,
+            ),
+            child: _mailAverifier != null
+                ? _PanneauVerification(
+                    mailInitial: _mailAverifier!,
+                    identifiant: _identifiantAverifier,
+                    motDePasse: _mdpAverifier,
+                    surRetour: _revenirConnexion,
+                  )
+                : Form(
+                    key: _formulaire,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Wordmark : la typo est le logo (pas de pastille)
+                        Text.rich(
+                          TextSpan(
+                            style: GoogleFonts.sora(
+                              fontSize: 40,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.5,
+                              color: CouleursSW.texte,
+                            ),
+                            children: const [
+                              TextSpan(text: 'Sync'),
                               TextSpan(
-                                style: GoogleFonts.sora(
-                                  fontSize: 40,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.5,
-                                  color: CouleursSW.texte,
-                                ),
-                                children: const [
-                                  TextSpan(text: 'Sync'),
-                                  TextSpan(
-                                    text: 'Watch',
-                                    style: TextStyle(color: CouleursSW.accent),
-                                  ),
-                                ],
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 14),
-                            // courte barre d'accent sous le wordmark
-                            Center(
-                              child: Container(
-                                width: 34,
-                                height: 3,
-                                decoration: BoxDecoration(
-                                  color: CouleursSW.accent,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            Text(
-                              'Tes séries et tes films au même endroit',
-                              style: typo.bodySmall,
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 32),
-                            // iOS 26 : le sélecteur natif, en verre
-                            if (verreNatif)
-                              CNSegmentedControl(
-                                labels: const ['Connexion', 'Inscription'],
-                                selectedIndex: _inscription ? 1 : 0,
-                                onValueChanged: (i) => _basculer(i == 1),
-                              )
-                            else
-                            Row(
-                              children: [
-                                _Onglet(
-                                  libelle: 'Connexion',
-                                  actif: !_inscription,
-                                  surTape: () => _basculer(false),
-                                ),
-                                const SizedBox(width: 8),
-                                _Onglet(
-                                  libelle: 'Inscription',
-                                  actif: _inscription,
-                                  surTape: () => _basculer(true),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
-                            if (_inscription) ...[
-                              TextFormField(
-                                controller: _pseudo,
-                                decoration: const InputDecoration(
-                                  hintText: 'Pseudo',
-                                  prefixIcon: Icon(
-                                    Icons.person_outline,
-                                    color: CouleursSW.texteSecondaire,
-                                    size: 20,
-                                  ),
-                                ),
-                                validator: erreurPseudo,
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                            TextFormField(
-                              controller: _mail,
-                              keyboardType: TextInputType.emailAddress,
-                              autocorrect: false,
-                              decoration: InputDecoration(
-                                hintText: _inscription
-                                    ? 'Adresse mail'
-                                    : 'Adresse mail ou pseudo',
-                                prefixIcon: const Icon(
-                                  Icons.alternate_email,
-                                  color: CouleursSW.texteSecondaire,
-                                  size: 20,
-                                ),
-                              ),
-                              // à la connexion, ce champ accepte aussi un pseudo
-                              validator: (v) => _inscription
-                                  ? erreurAdresseMail(v)
-                                  : (v == null || v.trim().isEmpty)
-                                      ? 'Champ requis'
-                                      : null,
-                            ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _motDePasse,
-                              obscureText: _masquerMdp,
-                              decoration: InputDecoration(
-                                hintText: 'Mot de passe',
-                                prefixIcon: const Icon(
-                                  Icons.lock_outline,
-                                  color: CouleursSW.texteSecondaire,
-                                  size: 20,
-                                ),
-                                suffixIcon: IconButton(
-                                  icon: Icon(
-                                    _masquerMdp
-                                        ? Icons.visibility_outlined
-                                        : Icons.visibility_off_outlined,
-                                    color: CouleursSW.texteSecondaire,
-                                    size: 20,
-                                  ),
-                                  onPressed: () => setState(
-                                    () => _masquerMdp = !_masquerMdp,
-                                  ),
-                                ),
-                              ),
-                              validator: (v) => _inscription
-                                  ? erreurMotDePasse(v)
-                                  : (v == null || v.isEmpty)
-                                      ? 'Champ requis'
-                                      : null,
-                              onFieldSubmitted: (_) => _valider(),
-                            ),
-                            if (!_inscription)
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton(
-                                  onPressed: _motDePasseOublie,
-                                  style: TextButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                  child: const Text('Mot de passe oublié ?'),
-                                ),
-                              ),
-                            SizedBox(height: _inscription ? 24 : 12),
-                            ElevatedButton(
-                              onPressed: _chargement ? null : _valider,
-                              child: _chargement
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : Text(
-                                      _inscription
-                                          ? 'Créer mon compte'
-                                          : 'Se connecter',
-                                    ),
-                            ),
-                            ...[
-                            const SizedBox(height: 16),
-                            Row(
-                              children: [
-                                Expanded(
-                                    child: Divider(
-                                        color: Colors.white
-                                            .withValues(alpha: .12))),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12),
-                                  child: Text('ou', style: typo.bodySmall),
-                                ),
-                                Expanded(
-                                    child: Divider(
-                                        color: Colors.white
-                                            .withValues(alpha: .12))),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            // Apple avant Google : Apple demande que son bouton
-                            // ne soit pas moins visible que les autres logins.
-                            if (defaultTargetPlatform == TargetPlatform.iOS) ...[
-                              SignInWithAppleButton(
-                                onPressed:
-                                    _chargement ? () {} : _connexionApple,
-                                text: 'Continuer avec Apple',
-                                height: _hauteurBoutonSocial,
-                                style: SignInWithAppleButtonStyle.white,
-                                borderRadius:
-                                    const BorderRadius.all(Radius.circular(14)),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                            if (googleDisponible)
-                              // Mêmes fond blanc, texte noir et métriques que le
-                              // bouton Apple juste au-dessus : côte à côte, un
-                              // bouton plein et un bouton à liseré paraissent de
-                              // tailles différentes alors qu'ils font 48 px tous
-                              // les deux. Ces valeurs sont aussi celles du bouton
-                              // clair officiel de Google.
-                              ElevatedButton.icon(
-                                onPressed:
-                                    _chargement ? null : _connexionGoogle,
-                                icon: SvgPicture.asset(
-                                    'assets/marques/google_g.svg',
-                                    width: _hauteurBoutonSocial * .43,
-                                    height: _hauteurBoutonSocial * .43),
-                                label: const Text('Continuer avec Google'),
-                                style: ElevatedButton.styleFrom(
-                                  minimumSize:
-                                      const Size.fromHeight(_hauteurBoutonSocial),
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: Colors.black,
-                                  elevation: 0,
-                                  textStyle: const TextStyle(
-                                      fontSize: _hauteurBoutonSocial * .43,
-                                      fontWeight: FontWeight.w500,
-                                      letterSpacing: -0.41),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14)),
-                                ),
+                                text: 'Watch',
+                                style: TextStyle(color: CouleursSW.accentClair),
                               ),
                             ],
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Tes séries et tes films au même endroit',
+                          style: typo.bodySmall,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 32),
+                        SelecteurVerre(
+                          libelles: const ['Connexion', 'Inscription'],
+                          choisi: _inscription ? 1 : 0,
+                          surChoix: (i) => _basculer(i == 1),
+                        ),
+                        const SizedBox(height: 20),
+                        if (_inscription) ...[
+                          TextFormField(
+                            controller: _pseudo,
+                            decoration: const InputDecoration(
+                              hintText: 'Pseudo',
+                              prefixIcon: Icon(
+                                Icons.person_outline,
+                                color: CouleursSW.texteSecondaire,
+                                size: 20,
+                              ),
+                            ),
+                            validator: erreurPseudo,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        TextFormField(
+                          controller: _mail,
+                          keyboardType: TextInputType.emailAddress,
+                          autocorrect: false,
+                          decoration: InputDecoration(
+                            hintText: _inscription
+                                ? 'Adresse mail'
+                                : 'Adresse mail ou pseudo',
+                            prefixIcon: const Icon(
+                              Icons.alternate_email,
+                              color: CouleursSW.texteSecondaire,
+                              size: 20,
+                            ),
+                          ),
+                          // à la connexion, ce champ accepte aussi un pseudo
+                          validator: (v) => _inscription
+                              ? erreurAdresseMail(v)
+                              : (v == null || v.trim().isEmpty)
+                                  ? 'Champ requis'
+                                  : null,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _motDePasse,
+                          obscureText: _masquerMdp,
+                          decoration: InputDecoration(
+                            hintText: 'Mot de passe',
+                            prefixIcon: const Icon(
+                              Icons.lock_outline,
+                              color: CouleursSW.texteSecondaire,
+                              size: 20,
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _masquerMdp
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                color: CouleursSW.texteSecondaire,
+                                size: 20,
+                              ),
+                              onPressed: () => setState(
+                                () => _masquerMdp = !_masquerMdp,
+                              ),
+                            ),
+                          ),
+                          validator: (v) => _inscription
+                              ? erreurMotDePasse(v)
+                              : (v == null || v.isEmpty)
+                                  ? 'Champ requis'
+                                  : null,
+                          onFieldSubmitted: (_) => _valider(),
+                        ),
+                        if (!_inscription)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: _motDePasseOublie,
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text('Mot de passe oublié ?'),
+                            ),
+                          ),
+                        SizedBox(height: _inscription ? 24 : 12),
+                        ElevatedButton(
+                          onPressed: _chargement ? null : _valider,
+                          child: _chargement
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  _inscription
+                                      ? 'Créer mon compte'
+                                      : 'Se connecter',
+                                ),
+                        ),
+                        ...[
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                                child: Divider(
+                                    color: Colors.white
+                                        .withValues(alpha: .12))),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12),
+                              child: Text('ou', style: typo.bodySmall),
+                            ),
+                            Expanded(
+                                child: Divider(
+                                    color: Colors.white
+                                        .withValues(alpha: .12))),
                           ],
                         ),
-                      ),
-              ),
-            ),
+                        const SizedBox(height: 16),
+                        // Apple avant Google : Apple demande que son bouton
+                        // ne soit pas moins visible que les autres logins.
+                        if (defaultTargetPlatform == TargetPlatform.iOS) ...[
+                          SignInWithAppleButton(
+                            onPressed:
+                                _chargement ? () {} : _connexionApple,
+                            text: 'Continuer avec Apple',
+                            height: _hauteurBoutonSocial,
+                            style: SignInWithAppleButtonStyle.white,
+                            borderRadius:
+                                const BorderRadius.all(Radius.circular(14)),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        if (googleDisponible)
+                          // Mêmes fond blanc, texte noir et métriques que le
+                          // bouton Apple juste au-dessus : côte à côte, un
+                          // bouton plein et un bouton à liseré paraissent de
+                          // tailles différentes alors qu'ils font 48 px tous
+                          // les deux. Ces valeurs sont aussi celles du bouton
+                          // clair officiel de Google.
+                          ElevatedButton.icon(
+                            onPressed:
+                                _chargement ? null : _connexionGoogle,
+                            icon: SvgPicture.asset(
+                                'assets/marques/google_g.svg',
+                                width: _hauteurBoutonSocial * .43,
+                                height: _hauteurBoutonSocial * .43),
+                            label: const Text('Continuer avec Google'),
+                            style: ElevatedButton.styleFrom(
+                              minimumSize:
+                                  const Size.fromHeight(_hauteurBoutonSocial),
+                              backgroundColor: Colors.white,
+                              foregroundColor: Colors.black,
+                              elevation: 0,
+                              textStyle: const TextStyle(
+                                  fontSize: _hauteurBoutonSocial * .43,
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: -0.41),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14)),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -552,7 +508,7 @@ class _FeuilleMotDePasseOublieState extends State<_FeuilleMotDePasseOublie> {
 class _PastilleLogo extends StatelessWidget {
   final IconData icone;
   final Color couleur;
-  const _PastilleLogo({required this.icone, this.couleur = CouleursSW.accent});
+  const _PastilleLogo({required this.icone, this.couleur = CouleursSW.texte});
 
   @override
   Widget build(BuildContext context) {
@@ -565,49 +521,6 @@ class _PastilleLogo extends StatelessWidget {
           shape: BoxShape.circle,
         ),
         child: Icon(icone, size: 34, color: couleur),
-      ),
-    );
-  }
-}
-
-class _Onglet extends StatelessWidget {
-  final String libelle;
-  final bool actif;
-  final VoidCallback surTape;
-
-  const _Onglet({
-    required this.libelle,
-    required this.actif,
-    required this.surTape,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: surTape,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: actif
-                ? CouleursSW.accent.withValues(alpha: .18)
-                : CouleursSW.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: actif ? CouleursSW.accent : Colors.transparent,
-            ),
-          ),
-          child: Text(
-            libelle,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: actif ? CouleursSW.accent : CouleursSW.texteSecondaire,
-            ),
-          ),
-        ),
       ),
     );
   }

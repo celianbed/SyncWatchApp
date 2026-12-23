@@ -15,6 +15,7 @@ import '../widgets/badge_ami.dart';
 import '../widgets/chargeur_async.dart';
 import '../widgets/collections.dart';
 import '../widgets/feuille_verre.dart';
+import '../widgets/fond_glace.dart';
 import '../widgets/rangee_resultats.dart';
 import '../widgets/vitrine.dart';
 import 'ecran_collection.dart';
@@ -131,7 +132,7 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(avant
                 ? 'Tu ne suis plus ${p.pseudo}'
-                : 'Tu suis ${p.pseudo} ✓')));
+                : 'Tu suis ${p.pseudo}')));
       }
     } on ExceptionApi catch (e) {
       if (!mounted) return;
@@ -179,13 +180,17 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(actions: [if (!_cestMoi) _menuModeration()]),
-      body: ChargeurAsync<ProfilPublic>(
-        future: _profil,
-        squelette: const SqueletteListe(nombre: 5),
-        surReessayer: () => setState(() { _profil = _chargerProfil(); }),
-        enfant: _contenu,
+    return LumiereAttendue(
+      source: _profil,
+      affiche: (p) => p.vitrine.affichePreferee,
+      child: Scaffold(
+        appBar: AppBar(actions: [if (!_cestMoi) _menuModeration()]),
+        body: ChargeurAsync<ProfilPublic>(
+          future: _profil,
+          squelette: const SqueletteListe(nombre: 5),
+          surReessayer: () => setState(() { _profil = _chargerProfil(); }),
+          enfant: _contenu,
+        ),
       ),
     );
   }
@@ -259,6 +264,7 @@ class _EcranProfilPublicState extends State<EcranProfilPublic> {
           const SizedBox(height: 20),
         ],
         Row(
+            spacing: 8,
           children: [
             _Compteur(valeur: p.nbAbonnes, libelle: 'Abonnés',
                 surTape: () => _ouvrirCommunaute(true)),
@@ -377,7 +383,7 @@ class _BoutonSuivrePlein extends StatelessWidget {
         ? const SizedBox(
             width: 18, height: 18,
             child: CircularProgressIndicator(strokeWidth: 2))
-        : Text(abonne ? '✓  Abonné' : 'Suivre');
+        : Text(abonne ? 'Abonné' : 'Suivre');
     final surPresse = enCours ? null : surTape;
     return abonne
         ? OutlinedButton(onPressed: surPresse, child: enfant)
@@ -397,7 +403,7 @@ class _BoutonEnCommun extends StatelessWidget {
     return TextButton(
       onPressed: surTape,
       style: TextButton.styleFrom(
-        backgroundColor: CouleursSW.accent.withValues(alpha: .15),
+        backgroundColor: CouleursSW.glace,
         padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
@@ -405,9 +411,10 @@ class _BoutonEnCommun extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text('$nombre titre${nombre > 1 ? 's' : ''} en commun',
-              style: style?.copyWith(color: CouleursSW.accent)),
+              style: style),
           const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, size: 20, color: CouleursSW.accent),
+          const Icon(Icons.chevron_right,
+              size: 20, color: CouleursSW.texteSecondaire),
         ],
       ),
     );
@@ -432,8 +439,7 @@ class _Compteur extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: Column(
               children: [
-                Text('$valeur',
-                    style: typo.titleLarge?.copyWith(color: CouleursSW.accent)),
+                Text('$valeur', style: typo.titleLarge),
                 const SizedBox(height: 2),
                 Text(libelle, style: typo.labelSmall),
               ],
@@ -472,14 +478,14 @@ class _CarteAvis extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: CouleursSW.accentSecondaire.withValues(alpha: .18),
+                    color: CouleursSW.etoile.withValues(alpha: .18),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text('★ ${avis.note}/10',
                       style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: CouleursSW.accentSecondaire)),
+                          color: CouleursSW.etoile)),
                 ),
               ],
             ],

@@ -285,7 +285,7 @@ void main() {
       await tester.tap(find.text('Suivre kenan'));
       await tester.pumpAndSettle();
       expect(r.appels, contains('POST /utilisateurs/2/abonner'));
-      expect(find.text('✓  Abonné'), findsOneWidget);
+      expect(find.text('Abonné'), findsOneWidget);
       // le profil vient de la recherche par pseudo : pas de deuxième lecture
       expect(r.appels, isNot(contains('GET /utilisateurs/2')));
     });
